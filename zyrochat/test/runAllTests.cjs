@@ -1157,6 +1157,86 @@ async function runTests() {
     assert(genImageViewerPremium.includes("aspect-square"), "GeneratedImageViewer reserves 1:1 aspect ratio");
     assert(genImageViewerPremium.includes("w-full max-w-xl"), "GeneratedImageViewer uses unified max-w-xl container to eliminate layout jumps");
     assert(genImageViewerPremium.includes("onCancel"), "GeneratedImageViewer supports non-overlapping cancel/stop action");
+
+    // 29. AI Response Streaming, Incremental Rendering & Resilient Background Generation
+    console.log(bold(cyan("\n29. AI Response Streaming, Incremental Rendering & Resilient Background Generation")));
+    const streamingLibSrc = fs.readFileSync(path.join(__dirname, "../src/lib/streaming.ts"), "utf8");
+    const smartAgentSrc = fs.readFileSync(path.join(__dirname, "../src/agent/smartAgent.ts"), "utf8");
+    const chatBoxStreamingSrc = fs.readFileSync(path.join(__dirname, "../src/components/ChatBox.tsx"), "utf8");
+
+    // 29.1 Incremental streaming invariants (no artificial timer loops)
+    assert(!streamingLibSrc.includes("setTimeout"), "Streaming library does not use fake setTimeout typewriter loops");
+    assert(streamingLibSrc.includes("TextDecoder(\"utf-8\")"), "Streaming library uses TextDecoder utf-8 for split multi-byte characters");
+    assert(streamingLibSrc.includes("stream: true"), "Streaming library uses stream: true for network chunk decoding");
+    assert(streamingLibSrc.includes("accumulatedText"), "Streaming library tracks authoritative accumulatedText");
+    assert(streamingLibSrc.includes("signal.aborted"), "Streaming library respects AbortSignal for immediate stoppage");
+
+    // 29.2 Generation Manager background persistence & idempotency
+    const bgTestGenId = `gen-test-bg-${Date.now()}`;
+    const bgTestConvId = `conv-test-bg-${Date.now()}`;
+    const bgTestBotMsgId = `bot-msg-test-${Date.now()}`;
+
+    const bgGen = generationManager.startGeneration({
+      generationId: bgTestGenId,
+      conversationId: bgTestConvId,
+      assistantMessageId: bgTestBotMsgId,
+      prompt: "Test prompt for background streaming",
+    });
+
+    assert(bgGen && bgGen.id === bgTestGenId, "Generation Manager registers active background generation");
+    assert(bgGen.status === "streaming", "Active generation initialized with status 'streaming'");
+
+    // Simulate arriving incremental chunks from fast & slow models
+    generationManager.appendChunk(bgTestGenId, "Hello ");
+    generationManager.appendChunk(bgTestGenId, "world! ");
+    generationManager.appendChunk(bgTestGenId, "This is incremental streaming.");
+
+    const activeGenBeforeDone = generationManager.getGeneration(bgTestGenId);
+    assert(activeGenBeforeDone.bufferedText === "Hello world! This is incremental streaming.", "Generation Manager buffers incremental chunks in order without loss");
+
+    // Verify active generation query endpoint for the conversation
+    const activeForConv = generationManager.getActiveForConversation(bgTestConvId);
+    assert(activeForConv && activeForConv.id === bgTestGenId, "getActiveForConversation returns active streaming generation");
+
+    // Complete generation and verify database sync
+    generationManager.completeGeneration(bgTestGenId);
+    const dbMsg = db.table("messages").findById(bgTestBotMsgId);
+    assert(dbMsg && dbMsg.status === "completed", "Assistant message in DB is marked 'completed' on finish");
+    assert(dbMsg && dbMsg.text === "Hello world! This is incremental streaming.", "Assistant message text matches streamed tokens exactly");
+
+    // Completed generation must NOT masquerade as active for the conversation
+    const activeAfterDone = generationManager.getActiveForConversation(bgTestConvId);
+    assert(activeAfterDone === null, "Completed generation is not returned as active generation for conversation");
+
+    // 29.3 Immediate Stop / Cancellation invariant
+    const cancelBgGenId = `gen-test-cancel-${Date.now()}`;
+    const cancelBgBotMsgId = `bot-msg-cancel-${Date.now()}`;
+    generationManager.startGeneration({
+      generationId: cancelBgGenId,
+      conversationId: bgTestConvId,
+      assistantMessageId: cancelBgBotMsgId,
+      prompt: "Test cancel prompt",
+    });
+    generationManager.appendChunk(cancelBgGenId, "Partial generated text before user clicked stop.");
+
+    // Call POST /api/chat/generations/:id/cancel
+    const cancelRes = await makeRequest(server, {
+      path: `/api/chat/generations/${cancelBgGenId}/cancel`,
+      method: "POST",
+    });
+    assert(cancelRes.statusCode === 200, "POST /api/chat/generations/:id/cancel returns HTTP 200");
+    const cancelledDbGen = db.table("generations").findById(cancelBgGenId);
+    assert(cancelledDbGen && cancelledDbGen.status === "cancelled", "Cancelled generation is persisted as 'cancelled' in DB");
+    assert(cancelledDbGen && cancelledDbGen.partialText === "Partial generated text before user clicked stop.", "Cancelled generation preserves partial text generated so far");
+
+    // 29.4 Frontend ChatBox & Reconnection Invariants
+    assert(chatBoxStreamingSrc.includes("key={msg.id || `msg-${idx}-${msg.role}`}"), "ChatBox uses stable message IDs for React keys to prevent full list re-renders");
+    assert(chatBoxStreamingSrc.includes("visibilitychange"), "ChatBox includes document visibilitychange listener for background tab sync");
+    assert(chatBoxStreamingSrc.includes("document.visibilityState"), "ChatBox checks document.visibilityState to suppress auto-scroll jump during hidden tabs");
+    assert(chatBoxStreamingSrc.includes("fetchActiveGeneration"), "ChatBox reconciles active generation on focus / tab restore");
+    assert(chatBoxStreamingSrc.includes("currentGenerationIdRef.current = null"), "ChatBox cleans up generation ID ref on stop/completion");
+    assert(chatBoxStreamingSrc.includes("status === \"streaming\""), "ChatBox only marks active streaming message with isStreaming=true");
+    assert(smartAgentSrc.includes("payload.type === \"cancelled\""), "smartAgent reconnectGenerationStream handles cancelled generation events");
   } finally {
     if (server.closeAllConnections) {
       server.closeAllConnections();

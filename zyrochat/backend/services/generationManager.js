@@ -460,9 +460,10 @@ class GenerationManager {
           updatedAt: Date.now(),
         });
         recentGen.status = "interrupted";
+        return recentGen;
       }
 
-      return recentGen || null;
+      return null;
     } catch {
       return null;
     }

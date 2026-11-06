@@ -1,73 +1,42 @@
-// 1. This defines the callback function type to update the chat window in real-time.
+// 1. Callback function type to update the chat window in real-time as tokens arrive.
 export type StreamChunkCallback = (text: string) => void;
 
 /**
- * 2. Helper to simulate typewriter-style streaming of static text.
+ * 2. Emits completed static text (e.g. MCP tool execution results or disambiguation).
+ * Respects abort signal and delivers text immediately without artificial timer delays.
  */
 export async function streamTextByCharacter(
   text: string,
   onChunk: StreamChunkCallback,
   signal: AbortSignal
-) {
-  let fullText = "";
-
-  for (const character of text) {
-    if (signal.aborted) return fullText;
-
-    fullText += character;
-    onChunk(fullText);
-
-    // Smooth typing delay (5 milliseconds per character)
-    await new Promise((resolve) => setTimeout(resolve, 5));
-  }
-
-  return fullText;
+): Promise<string> {
+  if (signal?.aborted) return "";
+  onChunk(text);
+  return text;
 }
 
 /**
- * 3. Handles real-time streaming from the backend using a ChatGPT-style smooth typewriter queue.
- * Instead of dumping text chunks instantly, it buffers them and types them out at a smooth, constant pace.
+ * 3. Handles authentic incremental streaming from OpenRouter / backend proxy.
+ *
+ * Invariants:
+ * - Uses TextDecoder({ stream: true }) to handle multi-byte UTF-8 split across network chunks
+ * - Preserves line buffering for partial SSE frames
+ * - Immediately renders incremental tokens as they arrive from the network
+ * - Never simulates fake character-by-character typing via timers (immune to background-tab throttling)
+ * - Guarantees chunk ordering, no chunk loss, no duplicate tokens, and single authoritative completion
+ * - Gracefully handles model reasoning / thinking tokens
  */
 export async function streamOpenRouterText(
   body: ReadableStream<Uint8Array>,
   onChunk: StreamChunkCallback,
   signal: AbortSignal
-) {
+): Promise<string> {
   const reader = body.getReader();
   const decoder = new TextDecoder("utf-8");
 
-  const isSmooth =
-    localStorage.getItem("zyrochat-smooth-stream") !== "false" &&
-    localStorage.getItem("app-smooth-stream") !== "false";
-
-  let buffer = ""; // Temporary holding container for incomplete JSON lines
-  let targetText = ""; // The full text we have received from the server so far
+  let buffer = ""; // Temporary holding container for incomplete SSE lines
+  let accumulatedText = ""; // Authoritative accumulated content received from the server
   let reasoningText = ""; // Reasoning thoughts emitted by models (Nemotron, DeepSeek, etc.)
-  let displayedText = ""; // The text currently typed out and shown on the screen
-  let isStreamFinished = false; // Flag indicating if the network connection has finished
-
-  // Background typing loop (only active if smooth streaming is enabled)
-  const typingPromise = isSmooth
-    ? (async () => {
-        while (!signal.aborted) {
-          const diff = targetText.length - displayedText.length;
-
-          if (diff > 0) {
-            const charsToType = diff > 40 ? 6 : diff > 15 ? 2 : 1;
-            displayedText += targetText.substring(
-              displayedText.length,
-              displayedText.length + charsToType
-            );
-            onChunk(displayedText);
-          } else if (isStreamFinished) {
-            break;
-          }
-
-          // Constant typing pace (15 milliseconds per tick)
-          await new Promise((resolve) => setTimeout(resolve, 15));
-        }
-      })()
-    : null;
 
   try {
     while (!signal.aborted) {
@@ -77,6 +46,8 @@ export async function streamOpenRouterText(
       buffer += decoder.decode(value, { stream: true });
       const lines = buffer.split("\n");
       buffer = lines.pop() ?? "";
+
+      let textUpdated = false;
 
       for (const rawLine of lines) {
         const line = rawLine.trim();
@@ -98,14 +69,12 @@ export async function streamOpenRouterText(
               "";
 
             if (content) {
-              targetText += content;
-              if (!isSmooth) {
-                onChunk(targetText);
-              }
+              accumulatedText += content;
+              textUpdated = true;
             } else if (reasoning) {
               reasoningText += reasoning;
-              // If main content has not started yet, show live thinking preview so user sees instant activity
-              if (!targetText) {
+              // If main content has not started yet, display thinking preview so user sees instant activity
+              if (!accumulatedText) {
                 const preview = reasoningText.slice(-140).replace(/\r?\n/g, " ").trim();
                 onChunk(`*Thinking...*\n\n> ${preview}...`);
               }
@@ -116,15 +85,14 @@ export async function streamOpenRouterText(
           continue;
         }
 
+        // Support Vercel AI SDK 0: format if piped
         if (line.startsWith("0:")) {
           const json = line.replace("0:", "").trim();
           try {
             const token = JSON.parse(json);
             if (typeof token === "string") {
-              targetText += token;
-              if (!isSmooth) {
-                onChunk(targetText);
-              }
+              accumulatedText += token;
+              textUpdated = true;
             }
           } catch {
             // Ignore incomplete frames
@@ -132,14 +100,13 @@ export async function streamOpenRouterText(
           continue;
         }
       }
-    }
 
-    isStreamFinished = true;
-    if (typingPromise) {
-      await typingPromise;
+      // If new content was added in this chunk, notify callback immediately
+      if (textUpdated && !signal.aborted) {
+        onChunk(accumulatedText);
+      }
     }
   } finally {
-    isStreamFinished = true;
     try {
       reader.releaseLock();
     } catch {
@@ -147,12 +114,17 @@ export async function streamOpenRouterText(
     }
   }
 
-  // If the model generated reasoning thoughts but no explicit content, use reasoning output
-  if (!targetText.trim() && reasoningText.trim()) {
-    targetText = reasoningText;
+  // If aborted, return whatever was captured so far
+  if (signal.aborted) {
+    return accumulatedText;
   }
 
-  // Final chunk sync to guarantee entire text is rendered
-  onChunk(targetText);
-  return targetText;
+  // If the model generated reasoning thoughts but no explicit content, use reasoning output
+  if (!accumulatedText.trim() && reasoningText.trim()) {
+    accumulatedText = reasoningText;
+  }
+
+  // Final authoritative chunk sync to guarantee 100% of text is delivered
+  onChunk(accumulatedText);
+  return accumulatedText;
 }

@@ -294,7 +294,7 @@ export async function reconnectGenerationStream(
       if (jsonStr === "[DONE]") break;
       try {
         const payload = JSON.parse(jsonStr);
-        if (payload.type === "catchup" || payload.type === "chunk" || payload.type === "done" || payload.type === "interrupted") {
+        if (payload.type === "catchup" || payload.type === "chunk" || payload.type === "done" || payload.type === "interrupted" || payload.type === "cancelled") {
           if (typeof payload.fullText === "string") {
             fullText = payload.fullText;
           } else if (typeof payload.text === "string") {

@@ -333,6 +333,10 @@ export default function ChatBox({
   }, [interactionLocked, setInteractionLocked]);
 
   useEffect(() => {
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+      return;
+    }
+
     if (userScrolledRef.current) {
       setHasNewBelow(true);
       setShowScrollDown(true);
@@ -340,6 +344,8 @@ export default function ChatBox({
     }
 
     const timer = setTimeout(() => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      if (userScrolledRef.current) return;
       const lastMessage = chat[chat.length - 1];
       const isStreaming = lastMessage?.loading || (lastMessage?.role === "bot" && loading);
 
@@ -388,6 +394,76 @@ export default function ChatBox({
     },
     [setChats]
   );
+
+  // Tab Visibility & Background Generation Synchronization
+  useEffect(() => {
+    const handleVisibilityOrFocus = async () => {
+      if (typeof document === "undefined" || document.visibilityState !== "visible") return;
+
+      const targetConvId = activeConvId;
+      if (!targetConvId) return;
+
+      try {
+        const activeGen = await fetchActiveGeneration(targetConvId);
+
+        if (activeGen && (activeGen.status === "streaming" || activeGen.status === "pending")) {
+          // Upstream is still actively generating tokens on the server in the background
+          setLoading(true);
+          currentGenerationIdRef.current = activeGen.id;
+
+          // Catch up on tokens generated while the tab was hidden/throttled
+          if (activeGen.bufferedText) {
+            setChat((prevChat) =>
+              prevChat.map((msg) =>
+                msg.id === activeGen.assistantMessageId || msg.generationId === activeGen.id
+                  ? {
+                      ...msg,
+                      text: activeGen.bufferedText,
+                      loading: false,
+                      status: "streaming",
+                    }
+                  : msg
+              )
+            );
+          }
+        } else if (activeGen && activeGen.status === "completed") {
+          // Upstream completed while user was away in another tab/app
+          setLoading(false);
+          currentGenerationIdRef.current = null;
+
+          if (activeGen.bufferedText) {
+            setChat((prevChat) => {
+              const updated = prevChat.map((msg) =>
+                msg.id === activeGen.assistantMessageId || msg.generationId === activeGen.id
+                  ? {
+                      ...msg,
+                      text: activeGen.bufferedText,
+                      loading: false,
+                      status: "completed" as const,
+                      error: false,
+                    }
+                  : msg
+              );
+              if (chatIndex !== null) {
+                touchChatSession(chatIndex, updated);
+              }
+              return updated;
+            });
+          }
+        }
+      } catch (err) {
+        console.warn("Failed to check active generation on tab focus:", err);
+      }
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityOrFocus);
+    window.addEventListener("focus", handleVisibilityOrFocus);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityOrFocus);
+      window.removeEventListener("focus", handleVisibilityOrFocus);
+    };
+  }, [activeConvId, chatIndex, touchChatSession]);
 
   useEffect(() => {
     viewedChatIndexRef.current = chatIndex;
@@ -861,24 +937,46 @@ export default function ChatBox({
       userScrolledRef.current = false;
       setLoading(true);
       setStoppedByUser(false);
-      currentGenerationIdRef.current = generationId || null;
+      const effectiveGenId =
+        generationId || `gen-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+      const effectiveBotId =
+        assistantMessageId || `msg-bot-${Date.now()}`;
+      const effectiveConvId =
+        conversationId ||
+        (currentChatIndex !== null && chats[currentChatIndex]?.id) ||
+        `conv-${Date.now()}`;
 
-      const updatedChat = [...chatHistory];
+      currentGenerationIdRef.current = effectiveGenId;
 
       try {
         if (responseChatIndexRef.current === currentChatIndex) {
-          setChat([
-            ...updatedChat,
-            {
-              id: assistantMessageId,
-              role: "bot",
-              text: "",
-              loading: true,
-              status: "streaming",
-              error: false,
-              generationId,
-            },
-          ]);
+          setChat((prevChat) => {
+            const existingIdx = prevChat.findIndex((m) => m.id === effectiveBotId);
+            if (existingIdx >= 0) {
+              const updated = [...prevChat];
+              updated[existingIdx] = {
+                ...updated[existingIdx],
+                loading: true,
+                status: "streaming",
+                error: false,
+                text: "",
+                generationId: effectiveGenId,
+              };
+              return updated;
+            }
+            return [
+              ...prevChat,
+              {
+                id: effectiveBotId,
+                role: "bot",
+                text: "",
+                loading: true,
+                status: "streaming",
+                error: false,
+                generationId: effectiveGenId,
+              },
+            ];
+          });
         }
 
         abortRef.current = new AbortController();
@@ -897,7 +995,7 @@ export default function ChatBox({
 
           await runSmartAgentStream(
             userInput,
-            updatedChat,
+            chatHistory.filter((m) => m.id !== effectiveBotId),
             mode,
             (chunk: string) => {
               if (currentChatIndex !== viewedChatIndexRef.current) {
@@ -909,30 +1007,32 @@ export default function ChatBox({
                 setHasNewBelow(true);
                 setShowScrollDown(true);
               }
-              setChat([
-                ...updatedChat,
-                {
-                  id: assistantMessageId,
-                  role: "bot",
-                  text: fullReply,
-                  loading: false,
-                  status: "streaming",
-                  error: false,
-                  generationId,
-                  sources:
-                    capturedSources.length > 0 ? capturedSources : undefined,
-                },
-              ]);
+              setChat((prevChat) =>
+                prevChat.map((msg) =>
+                  msg.id === effectiveBotId
+                    ? {
+                        ...msg,
+                        text: fullReply,
+                        loading: false,
+                        status: "streaming",
+                        error: false,
+                        generationId: effectiveGenId,
+                        sources:
+                          capturedSources.length > 0 ? capturedSources : msg.sources,
+                      }
+                    : msg
+                )
+              );
             },
             abortRef.current.signal,
             {
               webSearchActive: webSearchEnabled,
               projectInstructions: activeProj?.instructions,
               memories: activeMemories,
-              generationId,
-              conversationId,
+              generationId: effectiveGenId,
+              conversationId: effectiveConvId,
               userMessageId,
-              assistantMessageId,
+              assistantMessageId: effectiveBotId,
               hour,
               timezone,
               onToolStatus: (status) => setToolStatus(status),
@@ -944,34 +1044,35 @@ export default function ChatBox({
         } catch (streamError: Error | unknown) {
           const error = streamError as { name?: string };
           if (error?.name === "AbortError" || stoppedByUser) {
+            setLoading(false);
+            setToolStatus(null);
+            currentGenerationIdRef.current = null;
+
             if (
               responseChatIndexRef.current === currentChatIndex &&
               currentChatIndex === viewedChatIndexRef.current
             ) {
-              if (fullReply.trim()) {
-                const partialMessage: Message = {
-                  id: assistantMessageId,
-                  role: "bot",
-                  text: fullReply,
-                  loading: false,
-                  status: "cancelled",
-                  error: false,
-                  generationId,
-                  sources:
-                    capturedSources.length > 0 ? capturedSources : undefined,
-                };
-                const finalChat = [...updatedChat, partialMessage];
-                setChat(finalChat);
+              setChat((prevChat) => {
+                const stoppedChat = prevChat.map((msg) =>
+                  msg.id === effectiveBotId
+                    ? {
+                        ...msg,
+                        text: fullReply,
+                        loading: false,
+                        status: "cancelled" as const,
+                        error: false,
+                        generationId: effectiveGenId,
+                        sources:
+                          capturedSources.length > 0 ? capturedSources : msg.sources,
+                      }
+                    : msg
+                );
                 if (currentChatIndex !== null) {
-                  touchChatSession(currentChatIndex, finalChat);
+                  touchChatSession(currentChatIndex, stoppedChat);
                 }
-              } else {
-                setChat(updatedChat);
-              }
+                return stoppedChat;
+              });
             }
-            setLoading(false);
-            setToolStatus(null);
-            currentGenerationIdRef.current = null;
             return;
           }
           throw streamError;
@@ -983,50 +1084,62 @@ export default function ChatBox({
         currentGenerationIdRef.current = null;
 
         if (responseChatIndexRef.current === currentChatIndex) {
-          const botMessage: Message = {
-            id: assistantMessageId,
-            role: "bot",
-            text: fullReply || "Unable to generate response",
-            loading: false,
-            status: fullReply ? "completed" : "failed",
-            error: !fullReply,
-            generationId,
-            sources:
-              capturedSources.length > 0 ? capturedSources : undefined,
-          };
-          const finalChat: Message[] = [...updatedChat, botMessage];
-          const newMessages = finalChat.map((msg) => ({ ...msg }));
+          const finalStatus = fullReply ? "completed" : "failed";
+          const finalError = !fullReply;
+          const finalReplyText = fullReply || "Unable to generate response";
 
-          if (currentChatIndex === viewedChatIndexRef.current) {
-            setChat(finalChat);
-          }
+          setChat((prevChat) => {
+            const finalChat = prevChat.map((msg) =>
+              msg.id === effectiveBotId
+                ? {
+                    ...msg,
+                    text: finalReplyText,
+                    loading: false,
+                    status: finalStatus as "completed" | "failed",
+                    error: finalError,
+                    generationId: effectiveGenId,
+                    sources:
+                      capturedSources.length > 0 ? capturedSources : msg.sources,
+                  }
+                : msg
+            );
 
-          if (currentChatIndex !== null) {
-            touchChatSession(currentChatIndex, newMessages);
-          }
+            if (currentChatIndex !== null) {
+              touchChatSession(currentChatIndex, finalChat);
+            }
+
+            return finalChat;
+          });
 
           // Persist completed message to backend DB
-          if (conversationId && assistantMessageId) {
+          if (effectiveConvId && effectiveBotId) {
             saveMessageToServer({
-              id: assistantMessageId,
-              conversationId,
+              id: effectiveBotId,
+              conversationId: effectiveConvId,
               role: "bot",
-              text: fullReply,
-              status: fullReply ? "completed" : "failed",
-              generationId,
+              text: finalReplyText,
+              status: finalStatus,
+              generationId: effectiveGenId,
               sources: capturedSources,
             });
           }
 
           // Auto-read response aloud if enabled in settings
-          if (typeof window !== "undefined" && localStorage.getItem("zyrochat-pref-auto-read") === "true" && fullReply) {
-            handleSpeak(fullReply, finalChat.length - 1);
+          if (
+            typeof window !== "undefined" &&
+            localStorage.getItem("zyrochat-pref-auto-read") === "true" &&
+            fullReply
+          ) {
+            handleSpeak(fullReply, chatHistory.length);
           }
         }
       } catch (error: Error | unknown) {
         const err = error as { name?: string; message?: string };
         if (err?.name !== "AbortError" && !stoppedByUser) {
           console.error("Response error:", error);
+          setLoading(false);
+          currentGenerationIdRef.current = null;
+
           if (
             responseChatIndexRef.current === currentChatIndex &&
             currentChatIndex === viewedChatIndexRef.current
@@ -1053,28 +1166,33 @@ export default function ChatBox({
               userFriendlyError = rawMessage;
             }
 
-            const errorMessage: Message = {
-              id: assistantMessageId,
-              role: "bot",
-              text: userFriendlyError,
-              loading: false,
-              status: "interrupted",
-              error: true,
-              generationId,
-            };
-            const errorChat = [...updatedChat, errorMessage];
-            setChat(errorChat);
-            if (currentChatIndex !== null) {
-              touchChatSession(currentChatIndex, errorChat);
-            }
-            if (conversationId && assistantMessageId) {
+            setChat((prevChat) => {
+              const errorChat = prevChat.map((msg) =>
+                msg.id === effectiveBotId
+                  ? {
+                      ...msg,
+                      text: userFriendlyError,
+                      loading: false,
+                      status: "interrupted" as const,
+                      error: true,
+                      generationId: effectiveGenId,
+                    }
+                  : msg
+              );
+              if (currentChatIndex !== null) {
+                touchChatSession(currentChatIndex, errorChat);
+              }
+              return errorChat;
+            });
+
+            if (effectiveConvId && effectiveBotId) {
               saveMessageToServer({
-                id: assistantMessageId,
-                conversationId,
+                id: effectiveBotId,
+                conversationId: effectiveConvId,
                 role: "bot",
                 text: userFriendlyError,
                 status: "interrupted",
-                generationId,
+                generationId: effectiveGenId,
               });
             }
           }
@@ -1173,7 +1291,24 @@ export default function ChatBox({
 
   useEffect(() => {
     if (pendingEdit && !loading) {
-      generateResponse(pendingEdit.text, chat, chatIndex, chats);
+      const now = Date.now();
+      const convId =
+        chatIndex !== null && chats[chatIndex]
+          ? chats[chatIndex].id || `conv-${chatIndex}`
+          : `conv-${now}`;
+      const genId = `gen-${now}-${Math.random().toString(36).slice(2, 8)}`;
+      const botMsgId = `msg-bot-${now}`;
+
+      generateResponse(
+        pendingEdit.text,
+        chat,
+        chatIndex,
+        chats,
+        genId,
+        undefined,
+        botMsgId,
+        convId
+      );
       setPendingEdit(null);
     }
   }, [pendingEdit, chat, loading, generateResponse, chatIndex, chats]);
@@ -1182,7 +1317,24 @@ export default function ChatBox({
     if (shouldRegenerate && !loading && chat.length > 0) {
       const lastUser = [...chat].reverse().find((m) => m.role === "user");
       if (lastUser) {
-        generateResponse(lastUser.text, chat, chatIndex, chats);
+        const now = Date.now();
+        const convId =
+          chatIndex !== null && chats[chatIndex]
+            ? chats[chatIndex].id || `conv-${chatIndex}`
+            : `conv-${now}`;
+        const genId = `gen-${now}-${Math.random().toString(36).slice(2, 8)}`;
+        const botMsgId = `msg-bot-${now}`;
+
+        generateResponse(
+          lastUser.text,
+          chat,
+          chatIndex,
+          chats,
+          genId,
+          lastUser.id,
+          botMsgId,
+          convId
+        );
       }
       setShouldRegenerate(false);
     }
@@ -1190,20 +1342,34 @@ export default function ChatBox({
 
   const handleStop = useCallback(() => {
     setStoppedByUser(true);
-    if (currentGenerationIdRef.current) {
-      cancelImageApi(currentGenerationIdRef.current).catch(() => {});
+    setLoading(false);
+    const activeGenId = currentGenerationIdRef.current;
+    if (activeGenId) {
+      cancelImageApi(activeGenId).catch(() => {});
       const backendUrl = (
         (typeof import.meta !== "undefined" && import.meta.env?.VITE_BACKEND_URL) ||
         "http://localhost:5000"
       ).replace(/\/$/, "");
-      fetch(`${backendUrl}/api/chat/generations/${encodeURIComponent(currentGenerationIdRef.current)}/cancel`, {
+      fetch(`${backendUrl}/api/chat/generations/${encodeURIComponent(activeGenId)}/cancel`, {
         method: "POST",
       }).catch(() => {});
     }
     if (abortRef.current) {
       abortRef.current.abort();
     }
-    setLoading(false);
+    setChat((prevChat) =>
+      prevChat.map((msg) =>
+        msg.loading || msg.status === "streaming"
+          ? {
+              ...msg,
+              loading: false,
+              status: "cancelled" as const,
+              error: false,
+            }
+          : msg
+      )
+    );
+    currentGenerationIdRef.current = null;
   }, []);
 
   const handleSendImage = useCallback(
@@ -2000,7 +2166,7 @@ export default function ChatBox({
 
                   return (
                     <motion.div
-                      key={idx}
+                      key={msg.id || `msg-${idx}-${msg.role}`}
                       id={`msg-container-${idx}`}
                       initial={{ opacity: 0, y: 10 }}
                       animate={{ opacity: 1, y: 0 }}
@@ -2096,7 +2262,7 @@ export default function ChatBox({
                                   <div className="prose max-w-none dark:prose-invert text-[14px] leading-relaxed mt-2 text-center">
                                     <MarkdownRenderer
                                       text={msg.text}
-                                      isStreaming={idx === chat.length - 1 && loading}
+                                      isStreaming={idx === chat.length - 1 && loading && msg.status === "streaming"}
                                     />
                                   </div>
                                 )}
@@ -2145,7 +2311,24 @@ export default function ChatBox({
                                         setChat(chatWithoutError);
                                         const lastUserMsg = [...chatWithoutError].reverse().find((m) => m.role === "user");
                                         if (lastUserMsg) {
-                                          generateResponse(lastUserMsg.text, chatWithoutError, chatIndex, chats);
+                                          const now = Date.now();
+                                          const convId =
+                                            chatIndex !== null && chats[chatIndex]
+                                              ? chats[chatIndex].id || `conv-${chatIndex}`
+                                              : `conv-${now}`;
+                                          const genId = `gen-${now}-${Math.random().toString(36).slice(2, 8)}`;
+                                          const botMsgId = `msg-bot-${now}`;
+
+                                          generateResponse(
+                                            lastUserMsg.text,
+                                            chatWithoutError,
+                                            chatIndex,
+                                            chats,
+                                            genId,
+                                            lastUserMsg.id,
+                                            botMsgId,
+                                            convId
+                                          );
                                         }
                                       }}
                                       className="flex items-center gap-1.5 rounded-lg border border-amber-400/40 bg-white px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-50 dark:border-amber-700/50 dark:bg-[#1a1715] dark:text-amber-200 dark:hover:bg-amber-950/40 cursor-pointer shadow-xs transition-colors"
@@ -2178,7 +2361,7 @@ export default function ChatBox({
                                     {msg.text && (
                                       <MarkdownRenderer
                                         text={msg.text}
-                                        isStreaming={idx === chat.length - 1 && loading}
+                                        isStreaming={idx === chat.length - 1 && loading && msg.status === "streaming"}
                                       />
                                     )}
 
