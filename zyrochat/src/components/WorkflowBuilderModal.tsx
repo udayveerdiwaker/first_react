@@ -1,3 +1,4 @@
+import { getBackendUrl } from "../utils/backendUrl";
 import { useState, useEffect, Fragment } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -51,8 +52,7 @@ export default function WorkflowBuilderModal({ isOpen, onClose }: WorkflowBuilde
   const [executionOutput, setExecutionOutput] = useState<any>(null);
   const [inputParam, setInputParam] = useState("Electric Vehicle market growth in 2026");
 
-  const BACKEND_URL =
-    import.meta.env.VITE_BACKEND_URL?.replace(/\/$/, "") || "http://localhost:5000";
+  const BACKEND_URL = getBackendUrl();
 
   const fetchWorkflows = async () => {
     try {

@@ -44,10 +44,13 @@ import ModeSelector from "./dropdown";
 import AntigravityLogo from "./AntigravityLogo";
 import WorkspacePanel from "./WorkspacePanel";
 import GeneratedImageViewer from "./GeneratedImageViewer";
+import ImageStudioModal from "./ImageStudioModal";
+import ImageLibraryModal from "./ImageLibraryModal";
 import type { AspectRatioOption } from "./ImageGenerationToggle";
 import { runSmartAgentStream, reconnectGenerationStream } from "../agent/smartAgent";
 import { generateChatTitle } from "../utils/titleGenerator";
 import { classifyIntent } from "../agent/intentRouter";
+import { getBackendUrl } from "../utils/backendUrl";
 import {
   saveChats,
   saveMessageToServer,
@@ -59,6 +62,7 @@ import {
   generateImageApi,
   cancelImageApi,
   fetchImageStatusApi,
+  createVariationApi,
 } from "../store/chatStore";
 import ChatErrorBoundary from "./ChatErrorBoundary";
 import {
@@ -128,6 +132,11 @@ export default function ChatBox({
   const [input, setInput] = useState<string>(() => {
     return getConversationDraft(activeConvId);
   });
+
+  // AI Image Studio & Library modals
+  const [imageStudioOpen, setImageStudioOpen] = useState(false);
+  const [imageLibraryOpen, setImageLibraryOpen] = useState(false);
+  const [studioInitialPrompt, setStudioInitialPrompt] = useState("");
 
   // Switch draft when conversation changes
   useEffect(() => {
@@ -736,8 +745,7 @@ export default function ChatBox({
       }
 
       if (isLiking) {
-        const BACKEND_URL =
-          import.meta.env.VITE_BACKEND_URL?.replace(/\/$/, "") || "http://localhost:5000";
+        const BACKEND_URL = getBackendUrl();
         fetch(`${BACKEND_URL}/api/feedback`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
@@ -777,8 +785,7 @@ export default function ChatBox({
   const handleSubmitFeedback = async () => {
     if (feedbackMessageIdx === null) return;
     try {
-      const BACKEND_URL =
-        import.meta.env.VITE_BACKEND_URL?.replace(/\/$/, "") || "http://localhost:5000";
+      const BACKEND_URL = getBackendUrl();
       await fetch(`${BACKEND_URL}/api/feedback`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -809,8 +816,7 @@ export default function ChatBox({
         (chatIndex !== null && (chats[chatIndex] as any)?.id) || "local-" + Date.now();
       const newTitle = `Branch: ${parentTitle} (msg ${messageIndex + 1})`;
 
-      const BACKEND_URL =
-        import.meta.env.VITE_BACKEND_URL?.replace(/\/$/, "") || "http://localhost:5000";
+      const BACKEND_URL = getBackendUrl();
 
       let serverBranchId = "branch-" + Date.now();
       try {
@@ -1346,10 +1352,7 @@ export default function ChatBox({
     const activeGenId = currentGenerationIdRef.current;
     if (activeGenId) {
       cancelImageApi(activeGenId).catch(() => {});
-      const backendUrl = (
-        (typeof import.meta !== "undefined" && import.meta.env?.VITE_BACKEND_URL) ||
-        "http://localhost:5000"
-      ).replace(/\/$/, "");
+      const backendUrl = getBackendUrl();
       fetch(`${backendUrl}/api/chat/generations/${encodeURIComponent(activeGenId)}/cancel`, {
         method: "POST",
       }).catch(() => {});
@@ -1848,6 +1851,25 @@ export default function ChatBox({
     ]
   );
 
+    const handleMakeVariation = async (imageId: string) => {
+    try {
+      const res = await createVariationApi({ imageId, variationStrength: "subtle" });
+      const imageGen = res?.imageGeneration || res;
+      if (imageGen) {
+        const newBotMessage: ChatMessage = {
+          id: `msg-var-${Date.now()}`,
+          role: "bot",
+          text: "",
+          status: "completed",
+          imageGeneration: imageGen,
+        };
+        setChat((prev) => [...prev, newBotMessage]);
+      }
+    } catch (err: any) {
+      console.error("Variation failed:", err.message);
+    }
+  };
+
   const handleRegenerateImage = useCallback(
     (prompt: string, aspectRatio?: AspectRatioOption) => {
       handleSendImage(prompt, { aspectRatio });
@@ -2162,7 +2184,6 @@ export default function ChatBox({
                 {chat.map((msg: Message, idx: number) => {
                   const isEditing = editingIndex === idx;
                   const isUser = msg.role === "user";
-                  const hasImageGen = Boolean(msg.imageGeneration);
 
                   return (
                     <motion.div
@@ -2176,21 +2197,19 @@ export default function ChatBox({
                         highlightedMsgIdx === idx
                           ? "ring-2 ring-cyan-500/80 rounded-2xl p-1 bg-cyan-500/10 shadow-[0_0_15px_rgba(6,182,212,0.25)]"
                           : ""
-                      } ${hasImageGen ? "justify-center" : isUser ? "justify-end" : "justify-start"}`}
+                      } ${isUser ? "justify-end" : "justify-start"}`}
                     >
                       <ChatErrorBoundary fallbackText="Message could not be rendered properly.">
                         {/* Message Body Container */}
                         <div
                           className={`flex flex-col gap-1 min-w-0 ${
-                            hasImageGen
-                              ? "w-full max-w-full items-center"
-                              : isUser
+                            isUser
                               ? "items-end max-w-[95%] sm:max-w-[85%] md:max-w-[80%]"
                               : "items-start w-full max-w-[95%] sm:max-w-[85%] md:max-w-[80%]"
                           }`}
                         >
                         {/* Speaker Label & Avatar header */}
-                        <div className={`flex items-center gap-1.5 px-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 ${hasImageGen ? "self-center justify-center mb-0.5" : ""}`}>
+                        <div className="flex items-center gap-1.5 px-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                           {isUser ? (
                             <>
                               <span>You</span>
@@ -2239,33 +2258,32 @@ export default function ChatBox({
                         ) : (
                           <div
                             className={`group relative ${
-                              hasImageGen
-                                ? "w-full flex flex-col items-center justify-center text-left py-0 px-0 text-slate-900 dark:text-slate-100"
-                                : isUser
+                              isUser
                                 ? "rounded-2xl rounded-tr-sm bg-slate-100/90 border border-slate-200/80 px-4 py-2.5 text-xs text-slate-900 dark:bg-[#161a26] dark:border-slate-800 dark:text-slate-100"
                                 : "w-full text-left py-0.5 px-0.5 text-slate-900 dark:text-slate-100"
                             }`}
                           >
                             {msg.imageGeneration ? (
-                              <div className="w-full flex flex-col items-center justify-center">
-                                <div className="not-prose w-full flex justify-center">
-                                  <GeneratedImageViewer
-                                    imageGeneration={msg.imageGeneration}
-                                    onRegenerate={handleRegenerateImage}
-                                    onEditPrompt={(prompt) => {
-                                      setExternalPromptToEdit(prompt);
-                                    }}
-                                    onCancel={handleStop}
-                                  />
-                                </div>
+                              <div className="w-full flex flex-col items-start">
                                 {msg.text && msg.text.trim() && (
-                                  <div className="prose max-w-none dark:prose-invert text-[14px] leading-relaxed mt-2 text-center">
+                                  <div className="prose max-w-none dark:prose-invert text-[14px] leading-relaxed mb-2 text-left">
                                     <MarkdownRenderer
                                       text={msg.text}
                                       isStreaming={idx === chat.length - 1 && loading && msg.status === "streaming"}
                                     />
                                   </div>
                                 )}
+                                <div className="not-prose w-full flex flex-col items-start my-1.5">
+                                  <GeneratedImageViewer
+                                    imageGeneration={msg.imageGeneration}
+                                    onRegenerate={handleRegenerateImage}
+                                    onEditPrompt={(prompt) => {
+                                      setExternalPromptToEdit(prompt);
+                                    }}
+                                    onMakeVariation={handleMakeVariation}
+                                    onCancel={handleStop}
+                                  />
+                                </div>
                               </div>
                             ) : msg.loading ? (
                               <div className="space-y-2 py-2">
@@ -2353,6 +2371,7 @@ export default function ChatBox({
                                           onEditPrompt={(prompt) => {
                                             setExternalPromptToEdit(prompt);
                                           }}
+                                          onMakeVariation={handleMakeVariation}
                                           onCancel={handleStop}
                                         />
                                       </div>
@@ -2464,7 +2483,7 @@ export default function ChatBox({
                             {!msg.loading && (
                               <div
                                 className={`mt-1 flex items-center gap-1 pt-0.5 opacity-0 group-hover:opacity-100 focus-within:opacity-100 transition-opacity ${
-                                  hasImageGen ? "justify-center" : isUser ? "justify-end" : "justify-start"
+                                  isUser ? "justify-end" : "justify-start"
                                 }`}
                               >
                                 {isUser ? (
@@ -2667,8 +2686,57 @@ export default function ChatBox({
           showScrollDown={showScrollDown}
           onScrollToBottom={scrollToBottom}
           hasNewBelow={hasNewBelow}
+          onOpenStudio={() => {
+            setStudioInitialPrompt(input);
+            setImageStudioOpen(true);
+          }}
+          onOpenLibrary={() => setImageLibraryOpen(true)}
         />
       </div>
+
+      
+      {/* AI Image Studio Modal */}
+      <AnimatePresence>
+        {imageStudioOpen && (
+          <ImageStudioModal
+            isOpen={imageStudioOpen}
+            onClose={() => setImageStudioOpen(false)}
+            initialPrompt={studioInitialPrompt}
+            onOpenLibrary={() => {
+              setImageStudioOpen(false);
+              setImageLibraryOpen(true);
+            }}
+            onInsertToChat={(imageGen) => {
+              const newMsg: ChatMessage = {
+                id: `msg-studio-${Date.now()}`,
+                role: "bot",
+                text: "",
+                status: "completed",
+                imageGeneration: imageGen,
+              };
+              setChat((prev) => [...prev, newMsg]);
+              setImageStudioOpen(false);
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Image Library Modal */}
+      <AnimatePresence>
+        {imageLibraryOpen && (
+          <ImageLibraryModal
+            isOpen={imageLibraryOpen}
+            onClose={() => setImageLibraryOpen(false)}
+            onOpenStudio={() => {
+              setImageLibraryOpen(false);
+              setImageStudioOpen(true);
+            }}
+            onSelectPrompt={(p) => {
+              setExternalPromptToEdit(p);
+            }}
+          />
+        )}
+      </AnimatePresence>
 
       {/* Side-by-Side Workspace Panel */}
       {workspaceOpen && (

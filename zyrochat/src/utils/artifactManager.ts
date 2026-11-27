@@ -1,3 +1,4 @@
+import { getBackendUrl } from "./backendUrl";
 /**
  * Artifact Management Engine for ZyroChat
  * 
@@ -348,8 +349,7 @@ export function restoreArtifactVersion(
 async function syncArtifactToBackend(artifact: WorkspaceArtifact): Promise<void> {
   if (typeof window === "undefined") return;
   try {
-    const backendUrl =
-      import.meta.env.VITE_BACKEND_URL?.replace(/\/$/, "") || "http://localhost:5000";
+    const backendUrl = getBackendUrl();
     await fetch(`${backendUrl}/api/artifacts`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },

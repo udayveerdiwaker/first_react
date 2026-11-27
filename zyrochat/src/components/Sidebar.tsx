@@ -9,6 +9,8 @@ import KnowledgeBaseModal from "./KnowledgeBaseModal";
 import WorkflowBuilderModal from "./WorkflowBuilderModal";
 import ConnectorsModal from "./ConnectorsModal";
 import AdminDashboardModal from "./AdminDashboardModal";
+import ImageStudioModal from "./ImageStudioModal";
+import ImageLibraryModal from "./ImageLibraryModal";
 import {
   Trash2,
   X,
@@ -27,6 +29,8 @@ import {
   FolderPlus,
   ChevronDown,
   Sparkles,
+  Palette,
+  FolderOpen,
   Database,
   Network,
   Link2,
@@ -76,6 +80,8 @@ export default function Sidebar({
   const [workflowOpen, setWorkflowOpen] = useState(false);
   const [connectorsOpen, setConnectorsOpen] = useState(false);
   const [adminOpen, setAdminOpen] = useState(false);
+  const [imageStudioOpen, setImageStudioOpen] = useState(false);
+  const [imageLibraryOpen, setImageLibraryOpen] = useState(false);
 
   // Projects State
   const [projects, setProjects] = useState<Project[]>(() => getProjects());
@@ -593,6 +599,26 @@ function highlightMatch(text: string, query: string) {
               <Link2 size={13} className="text-emerald-500 shrink-0" />
               <span className="truncate">Connectors</span>
             </button>
+
+            <button
+              type="button"
+              onClick={() => setImageStudioOpen(true)}
+              className="flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-white/70 px-2 py-1.5 text-left text-[11px] font-medium text-slate-700 hover:border-purple-500/60 hover:bg-purple-50/50 hover:text-purple-700 dark:border-slate-800 dark:bg-[#12151e]/80 dark:text-slate-300 dark:hover:border-purple-500/50 dark:hover:bg-[#1f132c] dark:hover:text-purple-300 transition cursor-pointer"
+              title="AI Image Studio (Standard & Classic Modes)"
+            >
+              <Palette size={13} className="text-purple-500 shrink-0" />
+              <span className="truncate">Studio</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setImageLibraryOpen(true)}
+              className="flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-white/70 px-2 py-1.5 text-left text-[11px] font-medium text-slate-700 hover:border-cyan-500/60 hover:bg-cyan-50/50 hover:text-cyan-700 dark:border-slate-800 dark:bg-[#12151e]/80 dark:text-slate-300 dark:hover:border-cyan-500/50 dark:hover:bg-[#0f1f28] dark:hover:text-cyan-300 transition cursor-pointer"
+              title="Image Library & Generation History"
+            >
+              <FolderOpen size={13} className="text-cyan-500 shrink-0" />
+              <span className="truncate">Gallery</span>
+            </button>
           </div>
 
           {/* Search conversations input */}
@@ -1001,6 +1027,34 @@ function highlightMatch(text: string, query: string) {
           <AdminDashboardModal
             isOpen={adminOpen}
             onClose={() => setAdminOpen(false)}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* AI Image Studio Modal */}
+      <AnimatePresence>
+        {imageStudioOpen && (
+          <ImageStudioModal
+            isOpen={imageStudioOpen}
+            onClose={() => setImageStudioOpen(false)}
+            onOpenLibrary={() => {
+              setImageStudioOpen(false);
+              setImageLibraryOpen(true);
+            }}
+          />
+        )}
+      </AnimatePresence>
+
+      {/* Image Library Modal */}
+      <AnimatePresence>
+        {imageLibraryOpen && (
+          <ImageLibraryModal
+            isOpen={imageLibraryOpen}
+            onClose={() => setImageLibraryOpen(false)}
+            onOpenStudio={() => {
+              setImageLibraryOpen(false);
+              setImageStudioOpen(true);
+            }}
           />
         )}
       </AnimatePresence>

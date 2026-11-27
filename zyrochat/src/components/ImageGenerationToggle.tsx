@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { Sparkles, ChevronDown, Check } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 
-export type AspectRatioOption = "1:1" | "16:9" | "9:16" | "4:3";
+export type AspectRatioOption = "1:1" | "16:9" | "9:16" | "4:3" | "3:2";
 
 interface ImageGenerationToggleProps {
   active: boolean;
@@ -12,12 +12,63 @@ interface ImageGenerationToggleProps {
   disabled?: boolean;
 }
 
-const ASPECT_RATIOS: { value: AspectRatioOption; label: string; desc: string }[] = [
-  { value: "1:1", label: "1:1", desc: "Square (Social, Avatars)" },
-  { value: "16:9", label: "16:9", desc: "Landscape (Cinematic, Banners)" },
-  { value: "9:16", label: "9:16", desc: "Portrait (Stories, Wallpaper)" },
-  { value: "4:3", label: "4:3", desc: "Standard (Photography, Prints)" },
+interface AspectRatioConfig {
+  value: AspectRatioOption;
+  label: string;
+  name: string;
+  desc: string;
+}
+
+const ASPECT_RATIOS: AspectRatioConfig[] = [
+  { value: "1:1", label: "1:1", name: "Square", desc: "Social, Avatars, Icons" },
+  { value: "16:9", label: "16:9", name: "Landscape", desc: "Cinematic, Banners, Desktop" },
+  { value: "9:16", label: "9:16", name: "Portrait", desc: "Stories, Reels, Mobile" },
+  { value: "4:3", label: "4:3", name: "Standard", desc: "Displays, Editorial" },
+  { value: "3:2", label: "3:2", name: "Photography", desc: "Classic 35mm, Prints" },
 ];
+
+/**
+ * Small visual geometric ratio preview box icon
+ */
+function RatioVisualPreview({ ratio, isSelected }: { ratio: AspectRatioOption; isSelected: boolean }) {
+  const borderClass = isSelected
+    ? "border-purple-500 bg-purple-500/20"
+    : "border-slate-400 dark:border-slate-500 group-hover:border-purple-400";
+
+  switch (ratio) {
+    case "16:9":
+      return (
+        <div className="flex h-5 w-5 items-center justify-center" aria-hidden="true">
+          <div className={`h-[11px] w-[18px] rounded-[2px] border-[1.5px] transition-colors ${borderClass}`} />
+        </div>
+      );
+    case "9:16":
+      return (
+        <div className="flex h-5 w-5 items-center justify-center" aria-hidden="true">
+          <div className={`h-[18px] w-[11px] rounded-[2px] border-[1.5px] transition-colors ${borderClass}`} />
+        </div>
+      );
+    case "4:3":
+      return (
+        <div className="flex h-5 w-5 items-center justify-center" aria-hidden="true">
+          <div className={`h-[13px] w-[17px] rounded-[2px] border-[1.5px] transition-colors ${borderClass}`} />
+        </div>
+      );
+    case "3:2":
+      return (
+        <div className="flex h-5 w-5 items-center justify-center" aria-hidden="true">
+          <div className={`h-[12px] w-[18px] rounded-[2px] border-[1.5px] transition-colors ${borderClass}`} />
+        </div>
+      );
+    case "1:1":
+    default:
+      return (
+        <div className="flex h-5 w-5 items-center justify-center" aria-hidden="true">
+          <div className={`h-[14px] w-[14px] rounded-[2px] border-[1.5px] transition-colors ${borderClass}`} />
+        </div>
+      );
+  }
+}
 
 export default function ImageGenerationToggle({
   active,
@@ -38,9 +89,20 @@ export default function ImageGenerationToggle({
         setMenuOpen(false);
       }
     };
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape" && menuOpen) {
+        setMenuOpen(false);
+      }
+    };
+
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, []);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [menuOpen]);
 
   return (
     <div className="relative" ref={containerRef}>
@@ -61,6 +123,7 @@ export default function ImageGenerationToggle({
           } ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
           title={active ? "Image Generation is active" : "Enable Image Generation mode"}
           aria-label="Toggle Image Generation"
+          aria-pressed={active}
         >
           <Sparkles
             size={13}
@@ -103,11 +166,13 @@ export default function ImageGenerationToggle({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 6 }}
             transition={{ duration: 0.12 }}
-            className="absolute bottom-full left-0 z-dropdown mb-2 w-64 max-w-[calc(100vw-24px)] origin-bottom-left rounded-2xl border border-slate-200 bg-white p-2 shadow-xl backdrop-blur-md dark:border-slate-800 dark:bg-[#12151e]"
+            role="listbox"
+            aria-label="Aspect Ratio Selector"
+            className="absolute bottom-full left-0 z-dropdown mb-2 w-72 max-w-[calc(100vw-24px)] origin-bottom-left rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl backdrop-blur-md dark:border-slate-800 dark:bg-[#12151e]"
           >
             <div className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500 border-b border-slate-100 dark:border-slate-800/70 mb-1.5 flex items-center justify-between">
               <span>Aspect Ratio</span>
-              <span className="text-[9px] text-purple-500 font-normal">AI Image</span>
+              <span className="text-[9px] text-purple-500 font-normal">AI Workspace</span>
             </div>
 
             <div className="space-y-1">
@@ -117,24 +182,34 @@ export default function ImageGenerationToggle({
                   <button
                     key={item.value}
                     type="button"
+                    role="option"
+                    aria-selected={isSelected}
                     onClick={() => {
                       onAspectRatioChange(item.value);
                       setMenuOpen(false);
                     }}
-                    className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-xs transition cursor-pointer ${
+                    className={`group flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-xs transition cursor-pointer ${
                       isSelected
                         ? "bg-purple-500/10 text-purple-600 font-semibold dark:bg-purple-500/20 dark:text-purple-300"
                         : "text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-[#171a26]"
                     }`}
                   >
-                    <div>
-                      <span className="font-semibold">{item.label}</span>
-                      <span className="text-[10px] text-slate-400 dark:text-slate-500 ml-2 block sm:inline">
-                        {item.desc}
-                      </span>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <RatioVisualPreview ratio={item.value} isSelected={isSelected} />
+                      <div className="truncate">
+                        <div className="flex items-center gap-1.5">
+                          <span className="font-semibold text-xs">{item.label}</span>
+                          <span className="text-[10px] font-medium text-slate-500 dark:text-slate-400">
+                            {item.name}
+                          </span>
+                        </div>
+                        <p className="text-[10px] text-slate-400 dark:text-slate-500 truncate">
+                          {item.desc}
+                        </p>
+                      </div>
                     </div>
                     {isSelected && (
-                      <Check size={13} className="text-purple-500 shrink-0" />
+                      <Check size={14} className="text-purple-500 shrink-0 ml-1.5" />
                     )}
                   </button>
                 );

@@ -27,7 +27,7 @@ function routePrompt(prompt = "", attachments = []) {
 
   // 1b. AI Image Generation detection
   const isMetaImageQuestion = /^(?:how\s+(?:do|does|can|to)|why|what\s+is|can\s+you\s+explain|explain)\b/i.test(clean);
-  const imageKeywords = /\b(generate|create|render|draw|paint|illustrate)\s+(?:an?\s+)?(?:image|picture|photo|illustration|drawing|artwork|poster|wallpaper|portrait)\b/i;
+  const imageKeywords = /\b(generate|create|render|draw|paint|illustrate)\s+(?:an?\s+)?(?:[\w-]+\s+)*(?:image|picture|photo|illustration|drawing|artwork|poster|wallpaper|portrait|advertisement|visual)\b/i;
   if (!isMetaImageQuestion && (imageKeywords.test(clean) || /^(?:\/image|image:)\s+/i.test(clean))) {
     return {
       category: "image_generation",

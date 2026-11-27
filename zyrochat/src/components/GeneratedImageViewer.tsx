@@ -1,24 +1,32 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import {
   Download,
   RotateCcw,
   Edit3,
   Copy,
   Check,
-  ExternalLink,
   Maximize2,
   X,
   Square,
   Share2,
+  ZoomIn,
+  ZoomOut,
+  ChevronLeft,
+  ChevronRight,
+  RefreshCw,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { ImageGenerationInfo } from "../agent/types";
+import type { AspectRatioOption } from "./ImageGenerationToggle";
+import { getBackendUrl } from "../utils/backendUrl";
 
 interface GeneratedImageViewerProps {
   imageGeneration: ImageGenerationInfo;
   imageGenerations?: ImageGenerationInfo[];
-  onRegenerate?: (prompt: string, aspectRatio?: "1:1" | "16:9" | "9:16" | "4:3") => void;
+  onRegenerate?: (prompt: string, aspectRatio?: AspectRatioOption) => void;
   onEditPrompt?: (prompt: string) => void;
+  onMakeVariation?: (imageId: string) => void;
   onCancel?: () => void;
 }
 
@@ -92,17 +100,16 @@ export default function GeneratedImageViewer({
   imageGenerations,
   onRegenerate,
   onEditPrompt,
+  onMakeVariation,
   onCancel,
 }: GeneratedImageViewerProps) {
   const [copied, setCopied] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
-  const [selectedLightboxImage, setSelectedLightboxImage] = useState<string | null>(null);
+  const [activeImageIndex, setActiveImageIndex] = useState(0);
+  const [zoomScale, setZoomScale] = useState(1);
 
-  const backendUrl = (
-    (typeof import.meta !== "undefined" && import.meta.env?.VITE_BACKEND_URL) ||
-    "http://localhost:5000"
-  ).replace(/\/$/, "");
+  const backendUrl = getBackendUrl();
 
   const fullImageUrl = !imageGeneration.imageUrl
     ? ""
@@ -126,7 +133,8 @@ export default function GeneratedImageViewer({
     }
     if (imageGeneration.images && imageGeneration.images.length > 0) {
       return imageGeneration.images
-        .map((url: string) => {
+        .map((item: any) => {
+          const url = typeof item === "string" ? item : item?.imageUrl;
           if (!url) return "";
           return url.startsWith("http") ? url : `${backendUrl}${url}`;
         })
@@ -137,29 +145,34 @@ export default function GeneratedImageViewer({
 
   const isMultiple = allImages.length > 1;
 
-  // Unified responsive card size & aspect ratio based on aspect ratio
-  // Shared identically across loader, failed, and completed states to eliminate layout jumps
+  // Compact, centered responsive image sizing tailored for conversational chat (inspired by ChatGPT)
+  // Unified across loading, failed, and completed states to eliminate layout jumps
   const layout = (() => {
     switch (imageGeneration.aspectRatio) {
       case "16:9":
         return {
-          cardMaxW: "w-full max-w-xl md:max-w-2xl lg:max-w-[760px] xl:max-w-[820px]",
+          cardMaxW: "w-full max-w-xl sm:max-w-[460px] md:max-w-[480px]",
           aspectRatio: "aspect-video",
         };
       case "9:16":
         return {
-          cardMaxW: "w-full max-w-[320px] sm:max-w-[340px]",
+          cardMaxW: "w-full max-w-[280px] sm:max-w-[320px]",
           aspectRatio: "aspect-[9/16]",
         };
       case "4:3":
         return {
-          cardMaxW: "w-full max-w-[620px] sm:max-w-[660px] lg:max-w-[700px]",
+          cardMaxW: "w-full max-w-[380px] sm:max-w-[440px]",
           aspectRatio: "aspect-[4/3]",
+        };
+      case "3:2":
+        return {
+          cardMaxW: "w-full max-w-xl sm:max-w-[440px] md:max-w-[460px]",
+          aspectRatio: "aspect-[3/2]",
         };
       case "1:1":
       default:
         return {
-          cardMaxW: "w-full max-w-[480px] sm:max-w-[520px] lg:max-w-[540px]",
+          cardMaxW: "w-full max-w-[360px] sm:max-w-[400px] md:max-w-[420px]",
           aspectRatio: "aspect-square",
         };
     }
@@ -191,20 +204,67 @@ export default function GeneratedImageViewer({
     handleCopy();
   };
 
-  // Close lightbox on Escape key
+  const openLightboxAtIndex = (index: number) => {
+    setActiveImageIndex(index);
+    setZoomScale(1);
+    setLightboxOpen(true);
+  };
+
+  const handleZoomIn = useCallback(() => {
+    setZoomScale((prev) => Math.min(3, +(prev + 0.25).toFixed(2)));
+  }, []);
+
+  const handleZoomOut = useCallback(() => {
+    setZoomScale((prev) => Math.max(0.75, +(prev - 0.25).toFixed(2)));
+  }, []);
+
+  const handleResetZoom = useCallback(() => {
+    setZoomScale(1);
+  }, []);
+
+  const handlePrevImage = useCallback(() => {
+    if (allImages.length <= 1) return;
+    setActiveImageIndex((prev) => (prev > 0 ? prev - 1 : allImages.length - 1));
+    setZoomScale(1);
+  }, [allImages.length]);
+
+  const handleNextImage = useCallback(() => {
+    if (allImages.length <= 1) return;
+    setActiveImageIndex((prev) => (prev < allImages.length - 1 ? prev + 1 : 0));
+    setZoomScale(1);
+  }, [allImages.length]);
+
+  // Lock background scroll when lightbox is open & handle keyboard shortcuts
   useEffect(() => {
+    if (!lightboxOpen) return;
+
+    const originalOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         setLightboxOpen(false);
+      } else if (e.key === "ArrowLeft") {
+        handlePrevImage();
+      } else if (e.key === "ArrowRight") {
+        handleNextImage();
+      } else if (e.key === "+" || e.key === "=") {
+        handleZoomIn();
+      } else if (e.key === "-") {
+        handleZoomOut();
+      } else if (e.key === "0") {
+        handleResetZoom();
       }
     };
-    if (lightboxOpen) {
-      window.addEventListener("keydown", handleKeyDown);
-      return () => window.removeEventListener("keydown", handleKeyDown);
-    }
-  }, [lightboxOpen]);
 
-  // 1. Reference-Inspired Premium AI Image Generation Loader
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = originalOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [lightboxOpen, handlePrevImage, handleNextImage, handleZoomIn, handleZoomOut, handleResetZoom]);
+
+  // 1. Compact, Minimal & Smooth In-Chat AI Image Generation Loader (Inspired by ChatGPT)
   if (
     imageGeneration.status === "generating" ||
     imageGeneration.status === "pending"
@@ -212,91 +272,30 @@ export default function GeneratedImageViewer({
     const isPending = imageGeneration.status === "pending";
 
     return (
-      <div className={`w-full ${layout.cardMaxW} mx-auto overflow-hidden rounded-2xl sm:rounded-3xl border border-purple-500/20 bg-gradient-to-b from-[#111625] via-[#0e1320] to-[#0a0e17] dark:bg-[#111C26] transition-all duration-300 shadow-[inset_0_1px_1px_rgba(255,255,255,0.06),0_16px_36px_rgba(0,0,0,0.45)]`}>
+      <div className={`w-full ${layout.cardMaxW} mx-auto overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100/90 dark:border-white/10 dark:bg-[#111C26] transition-all duration-300 shadow-sm`}>
         <div
-          className={`relative w-full ${layout.aspectRatio} overflow-hidden rounded-2xl sm:rounded-3xl flex flex-col items-center justify-center p-4 sm:p-6 text-center select-none`}
+          className={`relative w-full ${layout.aspectRatio} overflow-hidden rounded-2xl flex flex-col items-center justify-center p-4 text-center select-none`}
         >
-          {/* Top-left curved ambient glass arc & soft purple glass glow */}
-          <div className="pointer-events-none absolute -top-12 -left-12 w-64 h-64 rounded-br-full bg-gradient-to-br from-purple-500/[0.12] via-purple-500/[0.04] to-transparent blur-sm select-none" />
-          <svg
-            className="pointer-events-none absolute top-0 left-0 w-64 h-64 opacity-40 select-none"
-            viewBox="0 0 200 200"
-            fill="none"
-          >
-            <path
-              d="M 0 160 C 60 120, 120 60, 160 0"
-              stroke="url(#arcGlowTop)"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-            <defs>
-              <linearGradient id="arcGlowTop" x1="0%" y1="100%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#A855F7" stopOpacity="0.8" />
-                <stop offset="60%" stopColor="#818CF8" stopOpacity="0.4" />
-                <stop offset="100%" stopColor="#6366F1" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-          </svg>
+          {/* Subtle soft surface shimmer */}
+          <div className="pointer-events-none absolute inset-0 -translate-x-full animate-subtle-shimmer bg-gradient-to-r from-transparent via-white/[0.04] dark:via-purple-500/[0.04] to-transparent" />
 
-          {/* Bottom-right curved ambient glass arc & soft purple glass glow */}
-          <div className="pointer-events-none absolute -bottom-12 -right-12 w-64 h-64 rounded-tl-full bg-gradient-to-tl from-purple-500/[0.12] via-purple-500/[0.04] to-transparent blur-sm select-none" />
-          <svg
-            className="pointer-events-none absolute bottom-0 right-0 w-64 h-64 opacity-40 select-none"
-            viewBox="0 0 200 200"
-            fill="none"
-          >
-            <path
-              d="M 40 200 C 80 140, 140 80, 200 40"
-              stroke="url(#arcGlowBottom)"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-            />
-            <defs>
-              <linearGradient id="arcGlowBottom" x1="0%" y1="100%" x2="100%" y2="0%">
-                <stop offset="0%" stopColor="#6366F1" stopOpacity="0" />
-                <stop offset="40%" stopColor="#818CF8" stopOpacity="0.4" />
-                <stop offset="100%" stopColor="#A855F7" stopOpacity="0.8" />
-              </linearGradient>
-            </defs>
-          </svg>
-
-          {/* Subtle slow surface shimmer */}
-          <div className="pointer-events-none absolute inset-0 -translate-x-full animate-subtle-shimmer bg-gradient-to-r from-transparent via-white/[0.025] dark:via-purple-500/[0.035] to-transparent" />
-
-          {/* Centered Graphic with Concentric Ripple Rings */}
-          <div className="relative z-10 flex flex-col items-center justify-center gap-3.5 max-w-sm px-4 select-none">
-            {/* Concentric subtle circular ripple waves */}
-            <div className="relative flex items-center justify-center">
-              <div className="pointer-events-none absolute w-36 h-36 sm:w-44 sm:h-44 rounded-full border border-purple-500/20" />
-              <div className="pointer-events-none absolute w-52 h-52 sm:w-64 sm:h-64 rounded-full border border-purple-500/10" />
-              <div className="pointer-events-none absolute w-32 h-32 sm:w-36 sm:h-36 rounded-full bg-purple-500/10 blur-xl" />
-
-              {/* Glowing Outline Photo Icon with Dual Sparkles */}
-              <div className="relative text-purple-400 dark:text-purple-400 animate-icon-pulse drop-shadow-[0_0_24px_rgba(168,85,247,0.65)]">
-                <PictureOutlineIcon className="w-14 h-14 sm:w-18 sm:h-18" />
-              </div>
+          {/* Centered Graphic with Minimal Icon Pulse */}
+          <div className="relative z-10 flex flex-col items-center justify-center gap-2.5 max-w-xs px-3 select-none">
+            {/* Outline Photo Icon with Dual Sparkles */}
+            <div className="relative text-purple-400 dark:text-purple-400 animate-icon-pulse">
+              <PictureOutlineIcon className="w-10 h-10 sm:w-11 sm:h-11" />
             </div>
 
-            {/* Typography matching reference image */}
-            <div className="space-y-1 text-center mt-1">
+            {/* Status Typography */}
+            <div className="space-y-0.5 text-center">
               <h3
                 aria-live="polite"
-                className="text-base sm:text-lg md:text-xl tracking-tight text-center select-none leading-snug"
+                className="text-xs sm:text-sm font-semibold tracking-tight text-slate-800 dark:text-slate-100 select-none leading-snug"
               >
-                {isPending ? (
-                  <>
-                    <span className="font-semibold text-white">Preparing</span>{" "}
-                    <span className="font-normal text-slate-300">image...</span>
-                  </>
-                ) : (
-                  <>
-                    <span className="font-semibold text-white">Creating</span>{" "}
-                    <span className="font-normal text-slate-300">your image...</span>
-                  </>
-                )}
+                {isPending ? "Preparing image..." : "Creating image..."}
               </h3>
-              <p className="text-[11px] sm:text-xs text-slate-400 font-normal text-center select-none">
-                Turning your ideas into something beautiful...
+              <p className="text-[11px] text-slate-400 dark:text-slate-400 font-normal text-center select-none line-clamp-1 italic max-w-[240px]">
+                &ldquo;{imageGeneration.prompt}&rdquo;
               </p>
             </div>
 
@@ -305,24 +304,24 @@ export default function GeneratedImageViewer({
               role="progressbar"
               aria-label="Creating your image..."
               aria-busy="true"
-              className="w-48 sm:w-64 h-2 sm:h-2.5 rounded-full bg-[#181432]/70 border border-purple-500/20 relative overflow-hidden mt-2 shadow-inner"
+              className="w-32 sm:w-40 h-1.5 rounded-full bg-slate-200/80 dark:bg-[#181432]/80 border border-purple-500/20 relative overflow-hidden mt-0.5 shadow-inner"
             >
-              <div className="absolute top-0 bottom-0 bg-gradient-to-r from-transparent via-[#c084fc] to-transparent rounded-full shadow-[0_0_16px_rgba(192,132,252,0.9)] animate-indeterminate-bar" />
+              <div className="absolute top-0 bottom-0 bg-gradient-to-r from-transparent via-[#c084fc] to-transparent rounded-full shadow-[0_0_8px_rgba(192,132,252,0.8)] animate-indeterminate-bar" />
             </div>
 
-            {/* Hidden fallback text for search and accessibility */}
+            {/* Accessible screen reader text */}
             <span className="sr-only">Creating image... Preparing image...</span>
           </div>
 
-          {/* Frosted Glass Stop button positioned discreetly in bottom-right */}
+          {/* Discreet Frosted Glass Stop button */}
           {onCancel && (
             <button
               type="button"
               onClick={onCancel}
-              className="absolute bottom-3 right-3 sm:bottom-4 sm:right-4 flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.05] hover:bg-white/[0.12] px-2.5 sm:px-3 py-1 text-xs font-medium text-slate-300 hover:text-white transition backdrop-blur-md cursor-pointer z-10 shadow-xs"
+              className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-lg border border-slate-200/60 dark:border-white/10 bg-white/70 dark:bg-black/40 hover:bg-white dark:hover:bg-black/70 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300 transition backdrop-blur-md cursor-pointer z-10 shadow-xs"
               title="Stop generation"
             >
-              <Square size={11} className="fill-current text-slate-400" />
+              <Square size={9} className="fill-current text-slate-400" />
               <span>Stop</span>
             </button>
           )}
@@ -331,29 +330,23 @@ export default function GeneratedImageViewer({
     );
   }
 
-  // 2. Cancelled State (Matching Reference Aesthetic)
+  // 2. Cancelled State (Compact & Minimal)
   if (imageGeneration.status === "cancelled") {
     return (
-      <div className={`w-full ${layout.cardMaxW} mx-auto overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-700/40 bg-gradient-to-b from-[#111625] via-[#0e1320] to-[#0a0e17] dark:bg-[#111C26] transition-all duration-300 shadow-md`}>
+      <div className={`w-full ${layout.cardMaxW} mx-auto overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100/90 dark:border-white/10 dark:bg-[#111C26] transition-all duration-300 shadow-sm`}>
         <div
-          className={`relative w-full ${layout.aspectRatio} overflow-hidden rounded-2xl sm:rounded-3xl flex flex-col items-center justify-center p-4 sm:p-6 text-center select-none`}
+          className={`relative w-full ${layout.aspectRatio} overflow-hidden rounded-2xl flex flex-col items-center justify-center p-4 text-center select-none`}
         >
-          {/* Concentric subtle circular ripple waves */}
-          <div className="pointer-events-none absolute flex items-center justify-center">
-            <div className="w-32 h-32 sm:w-36 sm:h-36 rounded-full border border-slate-700/20" />
-            <div className="w-48 h-48 sm:w-52 sm:h-52 rounded-full border border-slate-700/10 absolute" />
-          </div>
-
-          <div className="relative z-10 flex flex-col items-center justify-center gap-2.5 max-w-sm px-4">
-            <div className="text-slate-400">
-              <PictureOutlineIcon className="w-10 h-10 sm:w-12 sm:h-12" />
+          <div className="relative z-10 flex flex-col items-center justify-center gap-2 max-w-xs px-3">
+            <div className="text-slate-400 dark:text-slate-500">
+              <PictureOutlineIcon className="w-8 h-8 sm:w-10 sm:h-10" />
             </div>
 
-            <div className="space-y-1">
-              <h4 className="text-sm sm:text-base font-medium text-slate-200">
+            <div className="space-y-0.5">
+              <h4 className="text-xs sm:text-sm font-medium text-slate-700 dark:text-slate-200">
                 Image Generation Stopped
               </h4>
-              <p className="text-xs text-slate-400 italic line-clamp-2">
+              <p className="text-[11px] text-slate-400 dark:text-slate-400 italic line-clamp-1">
                 &ldquo;{imageGeneration.prompt}&rdquo;
               </p>
             </div>
@@ -364,52 +357,7 @@ export default function GeneratedImageViewer({
                 onClick={() =>
                   onRegenerate(imageGeneration.prompt, imageGeneration.aspectRatio)
                 }
-                className="mt-2 inline-flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.06] hover:bg-white/[0.12] px-3.5 py-1.5 text-xs font-medium text-slate-200 hover:text-white transition backdrop-blur-md cursor-pointer"
-              >
-                <RotateCcw size={12} />
-                <span>Retry / Resume</span>
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  // 3. Failed State (Matching Reference Aesthetic)
-  if (imageGeneration.status === "failed") {
-    return (
-      <div className={`w-full ${layout.cardMaxW} mx-auto overflow-hidden rounded-2xl sm:rounded-3xl border border-rose-500/25 bg-gradient-to-b from-[#111625] via-[#0e1320] to-[#0a0e17] dark:bg-[#111C26] transition-all duration-300 shadow-md`}>
-        <div
-          className={`relative w-full ${layout.aspectRatio} overflow-hidden rounded-2xl sm:rounded-3xl flex flex-col items-center justify-center p-4 sm:p-6 text-center select-none`}
-        >
-          {/* Concentric subtle circular ripple waves */}
-          <div className="pointer-events-none absolute flex items-center justify-center">
-            <div className="w-32 h-32 sm:w-36 sm:h-36 rounded-full border border-rose-500/20" />
-            <div className="w-48 h-48 sm:w-52 sm:h-52 rounded-full border border-rose-500/10 absolute" />
-          </div>
-
-          <div className="relative z-10 flex flex-col items-center justify-center gap-2.5 max-w-sm px-4">
-            <div className="text-rose-400">
-              <PictureOutlineIcon className="w-10 h-10 sm:w-12 sm:h-12" />
-            </div>
-
-            <div className="space-y-1">
-              <h4 className="text-sm sm:text-base font-medium text-slate-200">
-                Image generation failed
-              </h4>
-              <p className="text-xs text-slate-400 line-clamp-2">
-                {imageGeneration.error || "Unable to generate image with the configured provider."}
-              </p>
-            </div>
-
-            {onRegenerate && (
-              <button
-                type="button"
-                onClick={() =>
-                  onRegenerate(imageGeneration.prompt, imageGeneration.aspectRatio)
-                }
-                className="mt-2 inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 px-3.5 py-1.5 text-xs font-medium text-rose-300 hover:text-white transition backdrop-blur-md cursor-pointer"
+                className="mt-1 inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-white/10 dark:bg-white/[0.06] dark:text-slate-200 dark:hover:bg-white/[0.12] transition cursor-pointer shadow-xs"
               >
                 <RotateCcw size={12} />
                 <span>Retry</span>
@@ -421,36 +369,73 @@ export default function GeneratedImageViewer({
     );
   }
 
-  // 4. Completed State with Seamless Cross-Fade Reveal & Tight Result Card
+  // 3. Failed State (Compact & Minimal)
+  if (imageGeneration.status === "failed") {
+    return (
+      <div className={`w-full ${layout.cardMaxW} mx-auto overflow-hidden rounded-2xl border border-rose-500/25 bg-rose-50/50 dark:border-rose-500/25 dark:bg-[#111C26] transition-all duration-300 shadow-sm`}>
+        <div
+          className={`relative w-full ${layout.aspectRatio} overflow-hidden rounded-2xl flex flex-col items-center justify-center p-4 text-center select-none`}
+        >
+          <div className="relative z-10 flex flex-col items-center justify-center gap-2 max-w-xs px-3">
+            <div className="text-rose-400">
+              <PictureOutlineIcon className="w-8 h-8 sm:w-10 sm:h-10" />
+            </div>
+
+            <div className="space-y-0.5">
+              <h4 className="text-xs sm:text-sm font-medium text-slate-800 dark:text-slate-200">
+                Generation Failed
+              </h4>
+              <p className="text-[11px] text-rose-500/90 dark:text-rose-400/90 line-clamp-2">
+                {imageGeneration.error || "Unable to synthesize artwork. Please retry."}
+              </p>
+            </div>
+
+            {onRegenerate && (
+              <button
+                type="button"
+                onClick={() =>
+                  onRegenerate(imageGeneration.prompt, imageGeneration.aspectRatio)
+                }
+                className="mt-1 inline-flex items-center gap-1.5 rounded-xl border border-rose-500/30 bg-rose-500/10 hover:bg-rose-500/20 px-3 py-1 text-xs font-medium text-rose-600 dark:text-rose-300 transition cursor-pointer shadow-xs"
+              >
+                <RotateCcw size={12} />
+                <span>Retry</span>
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // 4. Completed State: Clean, Compact, Centered In-Chat Presentation
   return (
-    <div className={`w-full ${isMultiple ? "max-w-3xl" : layout.cardMaxW} mx-auto overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/90 bg-white p-3 sm:p-3.5 shadow-sm dark:border-slate-800/80 dark:bg-[#111827]/70 backdrop-blur-xs transition-all duration-300`}>
+    <>
+      <div className={`w-full ${isMultiple ? "max-w-xl" : layout.cardMaxW} mx-auto flex flex-col items-center gap-1.5 group select-none`}>
       {/* Multi-image grid vs Single image card */}
       {isMultiple ? (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4 w-full">
+        <div className="grid grid-cols-2 gap-2 w-full">
           {allImages.map((imgUrl, i) => (
             <div
               key={i}
-              className={`group relative w-full ${layout.aspectRatio} overflow-hidden rounded-[18px] sm:rounded-[20px] bg-slate-950 dark:bg-[#0c101b] flex items-center justify-center cursor-pointer select-none`}
-              onClick={() => {
-                setSelectedLightboxImage(imgUrl);
-                setLightboxOpen(true);
-              }}
+              className={`group/item relative w-full ${layout.aspectRatio} overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-950 dark:border-white/10 dark:bg-[#0c101b] shadow-sm flex items-center justify-center cursor-pointer`}
+              onClick={() => openLightboxAtIndex(i)}
             >
               <img
                 src={imgUrl}
                 alt={`AI-generated image ${i + 1} based on: ${imageGeneration.prompt}`}
-                className="w-full h-full object-contain transition-all duration-300 ease-out group-hover:scale-[1.01]"
+                className="w-full h-full object-contain transition-transform duration-300 group-hover/item:scale-[1.01]"
                 loading="lazy"
                 decoding="async"
               />
-              <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-                <span className="flex items-center gap-1.5 rounded-xl bg-black/75 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-md">
+              <div className="absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition-opacity duration-150 group-hover/item:opacity-100">
+                <span className="flex items-center gap-1 rounded-lg bg-black/75 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-md">
                   <Maximize2 size={12} />
                   Expand
                 </span>
               </div>
-              <div className="absolute top-2 left-2 flex items-center gap-1">
-                <span className="rounded-lg bg-black/60 px-1.5 py-0.5 text-[9px] font-medium text-white/90 backdrop-blur-md">
+              <div className="absolute top-2 left-2">
+                <span className="rounded-md bg-black/60 px-1.5 py-0.5 text-[9px] font-medium text-white/90 backdrop-blur-md">
                   {i + 1}/{allImages.length}
                 </span>
               </div>
@@ -458,20 +443,17 @@ export default function GeneratedImageViewer({
           ))}
         </div>
       ) : (
-        /* Single Image Preview Container with Smooth Cross-Fade Reveal */
+        /* Single Image Preview: Compact, Border-Radiused, Centered */
         <div
-          className={`group relative w-full ${layout.aspectRatio} overflow-hidden rounded-[18px] sm:rounded-[20px] bg-slate-950 dark:bg-[#0c101b] flex items-center justify-center cursor-pointer select-none`}
-          onClick={() => {
-            setSelectedLightboxImage(fullImageUrl);
-            setLightboxOpen(true);
-          }}
+          className={`relative w-full ${layout.aspectRatio} overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-950 dark:border-white/10 dark:bg-[#0c101b] shadow-sm flex items-center justify-center cursor-pointer`}
+          onClick={() => openLightboxAtIndex(0)}
         >
-          {/* Placeholder while image decodes in browser */}
+          {/* Subtle loading placeholder while browser decodes image */}
           {!imageLoaded && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-[#111625] via-[#0e1320] to-[#0a0e17] text-slate-400">
+            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-100 dark:bg-[#111C26] text-slate-400">
               <div className="pointer-events-none absolute inset-0 -translate-x-full animate-subtle-shimmer bg-gradient-to-r from-transparent via-white/[0.03] dark:via-purple-500/[0.04] to-transparent" />
               <div className="text-purple-400/80 animate-icon-pulse">
-                <PictureOutlineIcon className="w-10 h-10" />
+                <PictureOutlineIcon className="w-8 h-8" />
               </div>
             </div>
           )}
@@ -488,20 +470,20 @@ export default function GeneratedImageViewer({
           />
 
           {/* Hover overlay hint */}
-          <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
-            <span className="flex items-center gap-1.5 rounded-xl bg-black/75 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md">
+          <div className="absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+            <span className="flex items-center gap-1.5 rounded-xl bg-black/75 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md shadow-lg">
               <Maximize2 size={13} />
               Click to expand
             </span>
           </div>
 
-          {/* Badge: Aspect ratio & Provider */}
-          <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
-            <span className="rounded-lg bg-black/60 px-2 py-0.5 text-[10px] font-medium text-white/90 backdrop-blur-md">
+          {/* Discreet Ratio & Provider Badge */}
+          <div className="absolute top-2.5 left-2.5 flex items-center gap-1">
+            <span className="rounded-md bg-black/55 px-1.5 py-0.5 text-[9px] font-medium text-white/90 backdrop-blur-md">
               {imageGeneration.aspectRatio || "1:1"}
             </span>
             {imageGeneration.provider && (
-              <span className="rounded-lg bg-purple-950/80 px-2 py-0.5 text-[10px] font-medium text-purple-300 backdrop-blur-md border border-purple-500/30">
+              <span className="rounded-md bg-purple-950/70 border border-purple-500/30 px-1.5 py-0.5 text-[9px] font-medium text-purple-300 backdrop-blur-md">
                 {imageGeneration.provider}
               </span>
             )}
@@ -509,139 +491,242 @@ export default function GeneratedImageViewer({
         </div>
       )}
 
-      {/* Prompt Caption & Details - Approx 12-16px spacing */}
-      <div className="mt-3 px-0.5 space-y-1">
-        <p className="text-xs sm:text-[13px] font-medium text-slate-800 dark:text-slate-200 leading-snug break-words">
-          {imageGeneration.prompt}
-        </p>
-        {imageGeneration.revisedPrompt &&
-          imageGeneration.revisedPrompt !== imageGeneration.prompt && (
-            <p className="text-[11px] text-slate-400 dark:text-slate-500 line-clamp-2 italic">
-              Enhanced: {imageGeneration.revisedPrompt}
-            </p>
-          )}
-      </div>
-
-      {/* Action Toolbar */}
-      <div className="mt-3 pt-2.5 sm:pt-3 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between flex-wrap gap-2">
-        <div className="flex items-center flex-wrap gap-2">
+      {/* Compact Action Toolbar Docked Directly Under Image */}
+      <div className="w-full flex items-center justify-between px-1 py-0.5 text-slate-500 dark:text-slate-400">
+        <div className="flex items-center gap-0.5">
           {/* Download Button */}
           <a
             href={downloadUrl}
             download
-            className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-slate-200/90 bg-slate-50/80 px-2.5 sm:px-3 text-xs font-medium text-slate-700 hover:border-purple-500/50 hover:bg-purple-50/60 hover:text-purple-600 dark:border-slate-800 dark:bg-[#161a25] dark:text-slate-300 dark:hover:border-purple-500/40 dark:hover:bg-purple-950/30 dark:hover:text-purple-300 transition cursor-pointer select-none"
+            className="flex items-center justify-center h-7 w-7 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
             title="Download image"
+            aria-label="Download image"
           >
-            <Download size={13} className="shrink-0" />
-            <span>Download</span>
+            <Download size={13} />
           </a>
 
-          {/* Regenerate Button */}
-          {onRegenerate && (
-            <button
-              type="button"
-              onClick={() =>
-                onRegenerate(imageGeneration.prompt, imageGeneration.aspectRatio)
-              }
-              className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-slate-200/90 bg-slate-50/80 px-2.5 sm:px-3 text-xs font-medium text-slate-700 hover:border-purple-500/50 hover:bg-purple-50/60 hover:text-purple-600 dark:border-slate-800 dark:bg-[#161a25] dark:text-slate-300 dark:hover:border-purple-500/40 dark:hover:bg-purple-950/30 dark:hover:text-purple-300 transition cursor-pointer select-none"
-              title="Regenerate with same prompt"
-            >
-              <RotateCcw size={13} className="shrink-0" />
-              <span>Regenerate</span>
-            </button>
-          )}
+          {/* Open Fullscreen Lightbox */}
+          <button
+            type="button"
+            onClick={() => openLightboxAtIndex(0)}
+            className="flex items-center justify-center h-7 w-7 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+            title="Open in full screen"
+            aria-label="Open in full screen"
+          >
+            <Maximize2 size={13} />
+          </button>
 
-          {/* Edit Prompt Button */}
-          {onEditPrompt && (
-            <button
-              type="button"
-              onClick={() => onEditPrompt(imageGeneration.prompt)}
-              className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-slate-200/90 bg-slate-50/80 px-2.5 sm:px-3 text-xs font-medium text-slate-700 hover:border-purple-500/50 hover:bg-purple-50/60 hover:text-purple-600 dark:border-slate-800 dark:bg-[#161a25] dark:text-slate-300 dark:hover:border-purple-500/40 dark:hover:bg-purple-950/30 dark:hover:text-purple-300 transition cursor-pointer select-none"
-              title="Copy prompt into composer to edit"
-            >
-              <Edit3 size={13} className="shrink-0" />
-              <span>Edit Prompt</span>
-            </button>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1.5">
           {/* Copy Link */}
           <button
             type="button"
             onClick={handleCopy}
-            className="flex h-8 w-8 items-center justify-center rounded-xl border border-transparent text-slate-400 hover:border-slate-200 hover:bg-slate-100 hover:text-slate-700 dark:hover:border-slate-800 dark:hover:bg-[#171b26] dark:hover:text-slate-200 transition cursor-pointer select-none"
+            className="flex items-center justify-center h-7 w-7 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
             title="Copy image link"
             aria-label="Copy image link"
           >
-            {copied ? (
-              <Check size={13} className="text-emerald-500" />
-            ) : (
-              <Copy size={13} />
-            )}
+            {copied ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
           </button>
 
-          {/* Share Button */}
+          {/* Make Variation */}
+          {onMakeVariation && (
+            <button
+              type="button"
+              onClick={() => onMakeVariation(imageGeneration.id)}
+              className="flex items-center justify-center h-7 w-7 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 hover:text-cyan-600 dark:hover:text-cyan-400 transition cursor-pointer"
+              title="Create variation"
+              aria-label="Create variation"
+            >
+              <RefreshCw size={13} />
+            </button>
+          )}
+
+          {/* Regenerate */}
+          {onRegenerate && (
+            <button
+              type="button"
+              onClick={() => onRegenerate(imageGeneration.prompt, imageGeneration.aspectRatio)}
+              className="flex items-center justify-center h-7 w-7 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 hover:text-purple-600 dark:hover:text-purple-400 transition cursor-pointer"
+              title="Regenerate"
+              aria-label="Regenerate"
+            >
+              <RotateCcw size={13} />
+            </button>
+          )}
+
+          {/* Edit Prompt */}
+          {onEditPrompt && (
+            <button
+              type="button"
+              onClick={() => onEditPrompt(imageGeneration.prompt)}
+              className="flex items-center justify-center h-7 w-7 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 hover:text-purple-600 dark:hover:text-purple-400 transition cursor-pointer"
+              title="Edit prompt"
+              aria-label="Edit prompt"
+            >
+              <Edit3 size={13} />
+            </button>
+          )}
+
+          {/* Share */}
           <button
             type="button"
             onClick={handleShare}
-            className="flex h-8 w-8 items-center justify-center rounded-xl border border-transparent text-slate-400 hover:border-slate-200 hover:bg-slate-100 hover:text-slate-700 dark:hover:border-slate-800 dark:hover:bg-[#171b26] dark:hover:text-slate-200 transition cursor-pointer select-none"
-            title="Share image"
-            aria-label="Share image"
+            className="flex items-center justify-center h-7 w-7 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+            title="Share"
+            aria-label="Share"
           >
             <Share2 size={13} />
           </button>
+        </div>
 
-          {/* Open Raw */}
-          <a
-            href={fullImageUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="flex h-8 w-8 items-center justify-center rounded-xl border border-transparent text-slate-400 hover:border-slate-200 hover:bg-slate-100 hover:text-slate-700 dark:hover:border-slate-800 dark:hover:bg-[#171b26] dark:hover:text-slate-200 transition cursor-pointer select-none"
-            title="Open in full screen"
-            aria-label="Open in full screen"
-          >
-            <ExternalLink size={13} />
-          </a>
+        {/* Small Discreet Metadata */}
+        <div className="flex items-center gap-1.5 text-[10px] text-slate-400 dark:text-slate-500 font-mono">
+          <span>{imageGeneration.aspectRatio || "1:1"}</span>
         </div>
       </div>
+    </div>
 
-      {/* Lightbox Modal */}
+    {/* Enhanced Fullscreen / Lightbox Modal */}
       <AnimatePresence>
-        {lightboxOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-modal-backdrop flex items-center justify-center bg-black/85 p-3 sm:p-4 backdrop-blur-sm select-none"
-            onClick={() => setLightboxOpen(false)}
-          >
-            <div
-              className="relative z-modal max-h-[90vh] max-w-[92vw] sm:max-w-[90vw] overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 shadow-2xl flex flex-col items-center"
-              onClick={(e) => e.stopPropagation()}
+        {lightboxOpen &&
+          createPortal(
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-modal-backdrop z-drawer flex items-center justify-center bg-black/90 p-2 sm:p-4 md:p-6 backdrop-blur-md select-none"
+              onClick={() => setLightboxOpen(false)}
             >
-              <button
-                type="button"
-                onClick={() => setLightboxOpen(false)}
-                className="absolute top-3 right-3 z-10 flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white hover:bg-black transition cursor-pointer"
-                aria-label="Close image preview"
+              <div
+                className="relative z-modal z-viewer max-h-[96vh] max-w-[98vw] sm:max-w-[92vw] lg:max-w-5xl w-full overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-700/60 bg-[#0c101c] shadow-2xl flex flex-col items-center"
+                onClick={(e) => e.stopPropagation()}
               >
-                <X size={16} />
-              </button>
-              <img
-                src={selectedLightboxImage || fullImageUrl}
-                alt={`AI-generated image based on: ${imageGeneration.prompt}`}
-                className="max-h-[78vh] w-auto max-w-full object-contain"
-              />
-              <div className="w-full p-2.5 sm:p-3 bg-slate-950/95 text-center border-t border-slate-800">
-                <p className="text-xs text-slate-300 font-medium line-clamp-2">
-                  {imageGeneration.prompt}
-                </p>
+              {/* Lightbox Header Bar */}
+              <div className="w-full flex items-center justify-between px-3 sm:px-4 py-2.5 sm:py-3 border-b border-slate-800/80 bg-[#101422]/90 backdrop-blur-sm z-10">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="text-xs font-semibold text-slate-200 tracking-wide truncate">
+                    {imageGeneration.prompt}
+                  </span>
+                  {allImages.length > 1 && (
+                    <span className="rounded-md bg-purple-900/60 border border-purple-500/30 px-2 py-0.5 text-[10px] font-medium text-purple-300 shrink-0">
+                      {activeImageIndex + 1} / {allImages.length}
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+                  {/* Zoom Controls */}
+                  <div className="flex items-center rounded-xl border border-slate-800 bg-slate-900/90 px-1 py-0.5 text-xs text-slate-300">
+                    <button
+                      type="button"
+                      onClick={handleZoomOut}
+                      disabled={zoomScale <= 0.75}
+                      className="p-1 text-slate-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
+                      title="Zoom out (-)"
+                      aria-label="Zoom out"
+                    >
+                      <ZoomOut size={14} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleResetZoom}
+                      className="px-1.5 py-0.5 text-[10px] font-mono hover:text-purple-300 transition cursor-pointer"
+                      title="Reset zoom (0)"
+                      aria-label="Reset zoom"
+                    >
+                      {Math.round(zoomScale * 100)}%
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleZoomIn}
+                      disabled={zoomScale >= 3}
+                      className="p-1 text-slate-400 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition cursor-pointer"
+                      title="Zoom in (+)"
+                      aria-label="Zoom in"
+                    >
+                      <ZoomIn size={14} />
+                    </button>
+                  </div>
+
+                  {/* Download Direct */}
+                  <a
+                    href={allImages[activeImageIndex] || fullImageUrl}
+                    download
+                    className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-800 bg-slate-900/90 text-slate-400 hover:text-white hover:border-slate-700 transition cursor-pointer"
+                    title="Download original file"
+                    aria-label="Download image"
+                  >
+                    <Download size={14} />
+                  </a>
+
+                  {/* Close Lightbox */}
+                  <button
+                    type="button"
+                    onClick={() => setLightboxOpen(false)}
+                    className="flex h-8 w-8 items-center justify-center rounded-xl border border-slate-800 bg-slate-900/90 text-slate-400 hover:text-white hover:border-slate-700 transition cursor-pointer"
+                    title="Close preview (Escape)"
+                    aria-label="Close image preview"
+                  >
+                    <X size={16} />
+                  </button>
+                </div>
+              </div>
+
+              {/* Lightbox Main Image Stage */}
+              <div className="relative w-full flex-1 flex items-center justify-center overflow-auto p-2 sm:p-4 min-h-[300px] max-h-[75vh] bg-[#070911]">
+                {/* Prev Image Navigation Button */}
+                {allImages.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={handlePrevImage}
+                    className="absolute left-3 top-1/2 -translate-y-1/2 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 border border-white/10 text-white hover:bg-black/90 hover:scale-105 transition cursor-pointer shadow-lg backdrop-blur-md"
+                    title="Previous image (Left arrow)"
+                    aria-label="Previous image"
+                  >
+                    <ChevronLeft size={18} />
+                  </button>
+                )}
+
+                {/* Scalable Image */}
+                <div
+                  className="transition-transform duration-200 ease-out flex items-center justify-center max-w-full max-h-full"
+                  style={{ transform: `scale(${zoomScale})` }}
+                >
+                  <img
+                    src={allImages[activeImageIndex] || fullImageUrl}
+                    alt={`AI-generated image based on: ${imageGeneration.prompt}`}
+                    className="max-h-[72vh] w-auto max-w-full object-contain rounded-lg shadow-2xl"
+                    draggable={false}
+                  />
+                </div>
+
+                {/* Next Image Navigation Button */}
+                {allImages.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={handleNextImage}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 z-20 flex h-9 w-9 items-center justify-center rounded-full bg-black/60 border border-white/10 text-white hover:bg-black/90 hover:scale-105 transition cursor-pointer shadow-lg backdrop-blur-md"
+                    title="Next image (Right arrow)"
+                    aria-label="Next image"
+                  >
+                    <ChevronRight size={18} />
+                  </button>
+                )}
+              </div>
+
+              {/* Lightbox Footer Caption */}
+              <div className="w-full px-4 py-2 bg-[#101422]/90 border-t border-slate-800 text-center flex items-center justify-between text-[11px] text-slate-400">
+                <span className="truncate max-w-[70%] text-left">
+                  {imageGeneration.revisedPrompt || imageGeneration.prompt}
+                </span>
+                <span className="shrink-0 text-slate-500 font-mono">
+                  {imageGeneration.aspectRatio || "1:1"} {imageGeneration.width && imageGeneration.height ? `(${imageGeneration.width}×${imageGeneration.height})` : ""}
+                </span>
               </div>
             </div>
-          </motion.div>
+          </motion.div>,
+          document.body
         )}
       </AnimatePresence>
-    </div>
+    </>
   );
 }

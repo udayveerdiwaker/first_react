@@ -54,25 +54,77 @@ export interface ChatMessage {
   imageGeneration?: ImageGenerationInfo;
 }
 
+export interface GeneratedImageItem {
+  id: string;
+  imageUrl: string;
+  localPath?: string;
+  mimeType?: string;
+  width?: number;
+  height?: number;
+  fileSize?: number;
+  seed?: number;
+}
+
 export interface ImageGenerationInfo {
   id: string;
   prompt: string;
+  negativePrompt?: string;
   revisedPrompt?: string;
-  aspectRatio?: "1:1" | "16:9" | "9:16" | "4:3";
+  aspectRatio?: "1:1" | "16:9" | "9:16" | "4:3" | "3:2";
+  model?: string;
   provider?: string;
   quality?: string;
   style?: string;
+  seed?: number;
+  cfgScale?: number;
+  steps?: number;
+  outputCount?: number;
+  format?: string;
   status: "pending" | "generating" | "completed" | "failed" | "cancelled";
   imageUrl?: string;
-  images?: string[];
+  images?: (string | GeneratedImageItem)[];
   localPath?: string;
   mimeType?: string;
   width?: number;
   height?: number;
   fileSize?: number;
   error?: string;
+  parentImageId?: string;
+  isVariation?: boolean;
   createdAt?: number;
   completedAt?: number;
+}
+
+export interface ImageStudioStyle {
+  id: string;
+  label: string;
+  category: string;
+  promptModifier: string;
+  negativeModifier?: string;
+  icon?: string;
+}
+
+export interface ImageStudioConfig {
+  provider: string;
+  isConfigured: boolean;
+  supportedAspectRatios: ("1:1" | "16:9" | "9:16" | "4:3" | "3:2")[];
+  aspectRatios: ("1:1" | "16:9" | "9:16" | "4:3" | "3:2")[];
+  defaultModel: string;
+  models: { id: string; name: string; description?: string; recommended?: boolean }[];
+  features: {
+    negativePrompt: boolean;
+    seed: boolean;
+    cfgScale: boolean;
+    steps: boolean;
+    multiImage: boolean;
+    referenceImage: boolean;
+    promptEnhance: boolean;
+    formats: string[];
+    quality?: boolean;
+    style?: boolean;
+  };
+  modes: ("standard" | "classic")[];
+  styles: ImageStudioStyle[];
 }
 
 export interface Project {

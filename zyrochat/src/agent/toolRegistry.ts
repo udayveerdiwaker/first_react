@@ -1,3 +1,4 @@
+import { getBackendUrl } from "../utils/backendUrl";
 import { getWeather } from "../tools/weather";
 import { executeMcpTool, getMcpToolDefinitions } from "./mcpClient";
 import type { AgentTool, AgentToolDefinition } from "./types";
@@ -153,10 +154,7 @@ const localTools: AgentTool[] = [
     async run(args) {
       const prompt = String(args.prompt || "");
       const aspectRatio = String(args.aspectRatio || "1:1");
-      const backendUrl = (
-        (typeof import.meta !== "undefined" && import.meta.env?.VITE_BACKEND_URL) ||
-        "http://localhost:5000"
-      ).replace(/\/$/, "");
+      const backendUrl = getBackendUrl();
 
       try {
         const res = await fetch(`${backendUrl}/api/images/generate`, {

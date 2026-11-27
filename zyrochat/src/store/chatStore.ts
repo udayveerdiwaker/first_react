@@ -1,3 +1,4 @@
+import { getBackendUrl } from "../utils/backendUrl";
 /**
  * Normalizes chat data to ensure consistency.
  *
@@ -97,10 +98,7 @@ export function saveChats(chats: any) {
   }
 }
 
-const BACKEND_BASE = (
-  (typeof import.meta !== "undefined" && import.meta.env?.VITE_BACKEND_URL) ||
-  "http://localhost:5000"
-).replace(/\/$/, "");
+const BACKEND_BASE = getBackendUrl();
 
 /**
  * Conversation-scoped draft management
@@ -178,13 +176,23 @@ export async function saveMessageToServer(msg: {
 export async function generateImageApi(
   payload: {
     prompt: string;
+    negativePrompt?: string;
     aspectRatio?: string;
     quality?: string;
     style?: string;
     model?: string;
+    seed?: number;
+    cfgScale?: number;
+    steps?: number;
+    width?: number;
+    height?: number;
+    outputCount?: number;
+    format?: string;
     conversationId?: string;
     messageId?: string;
     generationId?: string;
+    parentImageId?: string;
+    isVariation?: boolean;
   },
   signal?: AbortSignal
 ): Promise<any> {
@@ -197,6 +205,97 @@ export async function generateImageApi(
   if (!res.ok) {
     const err = await res.json().catch(() => null);
     throw new Error(err?.error || "Image generation request failed");
+  }
+  return await res.json();
+}
+
+/**
+ * Fetches image provider configuration and capabilities
+ */
+export async function fetchImageConfigApi(): Promise<any> {
+  try {
+    const res = await fetch(`${BACKEND_BASE}/api/images/config`);
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => null);
+    return data?.config || data || null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Calls backend prompt enhancer
+ */
+export async function enhancePromptApi(payload: {
+  prompt: string;
+  style?: string;
+  mode?: string;
+}): Promise<any> {
+  const res = await fetch(`${BACKEND_BASE}/api/images/enhance-prompt`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => null);
+    throw new Error(err?.error || "Failed to enhance prompt");
+  }
+  return await res.json();
+}
+
+/**
+ * Fetches gallery history of generated images
+ */
+export async function fetchImageHistoryApi(params?: {
+  search?: string;
+  model?: string;
+  aspectRatio?: string;
+  limit?: number;
+  offset?: number;
+}): Promise<any> {
+  const query = new URLSearchParams();
+  if (params?.search) query.append("search", params.search);
+  if (params?.model) query.append("model", params.model);
+  if (params?.aspectRatio) query.append("aspectRatio", params.aspectRatio);
+  if (params?.limit) query.append("limit", String(params.limit));
+  if (params?.offset) query.append("offset", String(params.offset));
+
+  const res = await fetch(`${BACKEND_BASE}/api/images/history?${query.toString()}`);
+  if (!res.ok) {
+    throw new Error("Failed to load image history");
+  }
+  return await res.json();
+}
+
+/**
+ * Creates a variation of an existing image
+ */
+export async function createVariationApi(payload: {
+  imageId: string;
+  variationStrength?: "subtle" | "strong";
+  promptModifier?: string;
+}): Promise<any> {
+  const res = await fetch(`${BACKEND_BASE}/api/images/variations`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => null);
+    throw new Error(err?.error || "Failed to create variation");
+  }
+  return await res.json();
+}
+
+/**
+ * Deletes an image record
+ */
+export async function deleteImageApi(id: string): Promise<any> {
+  const res = await fetch(`${BACKEND_BASE}/api/images/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+  if (!res.ok) {
+    throw new Error("Failed to delete image");
   }
   return await res.json();
 }

@@ -1,3 +1,4 @@
+import { getBackendUrl } from "../utils/backendUrl";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
@@ -181,7 +182,7 @@ export default function SettingsModal({
   // Check backend health
   useEffect(() => {
     let isMounted = true;
-    fetch("http://localhost:5000/api/health")
+    fetch(`${getBackendUrl()}/api/health`)
       .then((res) => (res.ok ? res.json() : Promise.reject()))
       .then((data) => {
         if (isMounted) {
@@ -1301,7 +1302,7 @@ export default function SettingsModal({
                       <Activity size={14} className="text-cyan-500" />
                       <span>Backend & MCP Server</span>
                     </p>
-                    <p className="text-[10px] text-slate-400">http://localhost:5000/api</p>
+                    <p className="text-[10px] text-slate-400">{getBackendUrl() ? `${getBackendUrl()}/api` : "/api"}</p>
                   </div>
                   <div className="flex items-center gap-1.5">
                     <span

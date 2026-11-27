@@ -920,6 +920,7 @@ async function runTests() {
     assert(Array.isArray(imgConfigRes.data?.aspectRatios), "Image config returns supported aspect ratios");
     assert(imgConfigRes.data?.aspectRatios.includes("1:1"), "1:1 aspect ratio supported");
     assert(imgConfigRes.data?.aspectRatios.includes("16:9"), "16:9 aspect ratio supported");
+    assert(imgConfigRes.data?.aspectRatios.includes("3:2"), "3:2 aspect ratio supported");
 
     // 26.2 Request Validation - missing prompt
     const invalidImg1 = await makeRequest(
@@ -1084,6 +1085,26 @@ async function runTests() {
     const imgRouterPrompt2 = routePrompt("How does AI image generation work under the hood?");
     assert(imgRouterPrompt2.category !== "image_generation", "Model router does not misroute informational meta-questions to image generation");
 
+    const imgRouterPrompt3 = routePrompt("Create a professional product advertisement.");
+    assert(imgRouterPrompt3.category === "image_generation", "Model router routes 'Create a professional product advertisement' to image_generation");
+
+    const imgRouterPrompt4 = routePrompt("Generate a cinematic portrait.");
+    assert(imgRouterPrompt4.category === "image_generation", "Model router routes 'Generate a cinematic portrait' to image_generation");
+
+    const imgRouterPrompt5 = routePrompt("Explain how AI image generation works.");
+    assert(imgRouterPrompt5.category !== "image_generation", "Model router keeps 'Explain how AI image generation works' in conversational chat");
+
+    // Provider 3:2 dimension mappings
+    const PollinationsProvider = require("../backend/services/imageProviders/pollinationsProvider");
+    const polInst = new PollinationsProvider();
+    const pol32Dims = polInst.mapAspectRatioToDimensions("3:2");
+    assert(pol32Dims.width === 1200 && pol32Dims.height === 800, "PollinationsProvider maps 3:2 to 1200x800");
+
+    const OpenAIProvider = require("../backend/services/imageProviders/openAIProvider");
+    const oaiInst = new OpenAIProvider("test-key");
+    const oai32Dims = oaiInst.mapAspectRatioToSize("3:2", "dall-e-3");
+    assert(oai32Dims.size === "1792x1024" && oai32Dims.width === 1792, "OpenAIProvider maps 3:2 to 1792x1024");
+
     // 27.3 Centralized Z-Index Tokens & Floating Button Elevation
     assert(indexCss.includes("--z-floating-button: 25"), "CSS token defined: --z-floating-button: 25");
     assert(indexCss.includes(".z-floating-button"), "Utility class defined: .z-floating-button");
@@ -1154,9 +1175,28 @@ async function runTests() {
     assert(genImageViewerPremium.includes("aspect-video"), "GeneratedImageViewer reserves 16:9 aspect ratio");
     assert(genImageViewerPremium.includes("aspect-[9/16]"), "GeneratedImageViewer reserves 9:16 aspect ratio");
     assert(genImageViewerPremium.includes("aspect-[4/3]"), "GeneratedImageViewer reserves 4:3 aspect ratio");
+    assert(genImageViewerPremium.includes("aspect-[3/2]"), "GeneratedImageViewer reserves 3:2 photography aspect ratio");
     assert(genImageViewerPremium.includes("aspect-square"), "GeneratedImageViewer reserves 1:1 aspect ratio");
     assert(genImageViewerPremium.includes("w-full max-w-xl"), "GeneratedImageViewer uses unified max-w-xl container to eliminate layout jumps");
     assert(genImageViewerPremium.includes("onCancel"), "GeneratedImageViewer supports non-overlapping cancel/stop action");
+
+    // Fullscreen / Lightbox Zoom & Navigation Invariants
+    assert(genImageViewerPremium.includes("handleZoomIn"), "GeneratedImageViewer Lightbox supports Zoom In");
+    assert(genImageViewerPremium.includes("handleZoomOut"), "GeneratedImageViewer Lightbox supports Zoom Out");
+    assert(genImageViewerPremium.includes("handleResetZoom"), "GeneratedImageViewer Lightbox supports Zoom Reset");
+    assert(genImageViewerPremium.includes("handlePrevImage"), "GeneratedImageViewer Lightbox supports Previous Image navigation");
+    assert(genImageViewerPremium.includes("handleNextImage"), "GeneratedImageViewer Lightbox supports Next Image navigation");
+    assert(genImageViewerPremium.includes('overflow = "hidden"'), "GeneratedImageViewer Lightbox locks background scrolling");
+
+    // ImageGenerationToggle Visual Ratio Selector Invariants
+    assert(imgToggleSrc.includes('"3:2"'), "ImageGenerationToggle includes 3:2 Photography ratio option");
+    assert(imgToggleSrc.includes("RatioVisualPreview"), "ImageGenerationToggle renders geometric visual ratio previews");
+    assert(imgToggleSrc.includes('role="listbox"'), "ImageGenerationToggle provides accessible role='listbox'");
+    assert(imgToggleSrc.includes('role="option"'), "ImageGenerationToggle provides accessible role='option'");
+
+    // ChatInput Image Workspace Invariants
+    assert(chatInputUpdated.includes("Describe the image you want to create..."), "ChatInput has required image prompt placeholder");
+    assert(chatInputUpdated.includes("IMAGE_STYLE_PRESETS"), "ChatInput provides image style options/presets");
 
     // 29. AI Response Streaming, Incremental Rendering & Resilient Background Generation
     console.log(bold(cyan("\n29. AI Response Streaming, Incremental Rendering & Resilient Background Generation")));
@@ -1237,6 +1277,175 @@ async function runTests() {
     assert(chatBoxStreamingSrc.includes("currentGenerationIdRef.current = null"), "ChatBox cleans up generation ID ref on stop/completion");
     assert(chatBoxStreamingSrc.includes("status === \"streaming\""), "ChatBox only marks active streaming message with isStreaming=true");
     assert(smartAgentSrc.includes("payload.type === \"cancelled\""), "smartAgent reconnectGenerationStream handles cancelled generation events");
+    // -------------------------------------------------------------
+    // Test 30: Complete Advanced AI Image Studio (Standard & Classic Modes, Multi-Image, Enhancer, Variations, History)
+    // -------------------------------------------------------------
+    console.log(bold("\n30. Complete Advanced AI Image Studio (Standard & Classic Modes, Multi-Image, Enhancer, Variations, History)"));
+
+    // 30.1 Image Studio Config & Capabilities Endpoint
+    const studioConfigRes = await makeRequest(server, { path: "/api/images/config", method: "GET" });
+    assert(studioConfigRes.statusCode === 200, "GET /api/images/config returns 200 OK");
+    const studioConfig = studioConfigRes.data?.config || studioConfigRes.data;
+    assert(Array.isArray(studioConfig.modes) && studioConfig.modes.includes("standard") && studioConfig.modes.includes("classic"), "Studio config defines both Standard and Classic modes");
+    assert(Array.isArray(studioConfig.models) && studioConfig.models.length > 0, "Studio config returns supported AI models");
+    assert(studioConfig.features && studioConfig.features.negativePrompt === true, "Studio config reports negativePrompt feature support");
+    assert(studioConfig.features && studioConfig.features.seed === true, "Studio config reports seed control feature support");
+    assert(studioConfig.features && studioConfig.features.multiImage === true, "Studio config reports multiImage feature support");
+    assert(studioConfig.features && studioConfig.features.promptEnhance === true, "Studio config reports promptEnhance feature support");
+    assert(Array.isArray(studioConfig.styles) && studioConfig.styles.length >= 16, "Studio config provides at least 16 curated artistic style presets");
+
+    // 30.2 Prompt Enhancer Endpoint
+    const enhanceFailRes = await makeRequest(server, { path: "/api/images/enhance-prompt", method: "POST" }, { prompt: "" });
+    assert(enhanceFailRes.statusCode === 400, "POST /api/images/enhance-prompt rejects empty prompt with 400");
+
+    const enhanceRes = await makeRequest(server, { path: "/api/images/enhance-prompt", method: "POST" }, {
+      prompt: "A neon dragon soaring over a futuristic Tokyo",
+      style: "cyberpunk"
+    });
+    assert(enhanceRes.statusCode === 200, "POST /api/images/enhance-prompt returns 200 OK");
+    assert(typeof enhanceRes.data?.enhancedPrompt === "string" && enhanceRes.data.enhancedPrompt.length > 20, "Prompt enhancer generates detailed enhanced prompt");
+    assert(typeof enhanceRes.data?.negativePrompt === "string", "Prompt enhancer generates complementary negative prompt");
+
+    // 30.3 Classic Mode Generation Execution (Custom Seed, Negative Prompt, 3:2 Aspect Ratio)
+    const classicGenId = `test-classic-${Date.now()}`;
+    const classicGenRes = await makeRequest(server, { path: "/api/images/generate", method: "POST" }, {
+      prompt: "An ancient stone temple hidden inside a lush jungle waterfall",
+      negativePrompt: "blurry, low quality, artifacts, watermark",
+      seed: 888888,
+      aspectRatio: "3:2",
+      generationId: classicGenId,
+    });
+    assert(classicGenRes.statusCode === 200, "Classic mode generation returns 200 OK");
+    const classicData = classicGenRes.data?.imageGeneration || classicGenRes.data;
+    assert(classicData?.status === "completed", "Classic generation completes successfully");
+    assert(classicData?.seed === 888888, "Classic generation respects supplied seed");
+    assert(classicData?.aspectRatio === "3:2", "Classic generation respects 3:2 Photography aspect ratio");
+
+    // 30.4 Multi-Image Generation Execution (outputCount = 2)
+    const multiGenId = `test-multi-${Date.now()}`;
+    const multiGenRes = await makeRequest(server, { path: "/api/images/generate", method: "POST" }, {
+      prompt: "A mystical crystal cavern glowing with ethereal cyan and violet crystals",
+      aspectRatio: "1:1",
+      outputCount: 2,
+      generationId: multiGenId,
+    });
+    assert(multiGenRes.statusCode === 200, "Multi-image generation returns 200 OK");
+    const multiData = multiGenRes.data?.imageGeneration || multiGenRes.data;
+    assert(Array.isArray(multiData?.images) && multiData.images.length === 2, "Multi-image generation produces requested 2 image outputs");
+    assert(multiData.images[0].imageUrl && multiData.images[1].imageUrl, "Each multi-image output contains accessible image URL");
+
+    // 30.5 Variations Endpoint
+    const varRes = await makeRequest(server, { path: "/api/images/variations", method: "POST" }, {
+      imageId: classicData.id,
+      variationStrength: "subtle",
+    });
+    assert(varRes.statusCode === 200, "POST /api/images/variations returns 200 OK");
+    const varData = varRes.data?.imageGeneration || varRes.data;
+    assert(varData?.isVariation === true, "Variation record is marked isVariation: true");
+    assert(varData?.parentImageId === classicData.id, "Variation references parentImageId");
+
+    // 30.6 Image Gallery History Endpoint
+    const historyRes = await makeRequest(server, { path: "/api/images/history", method: "GET" });
+    assert(historyRes.statusCode === 200, "GET /api/images/history returns 200 OK");
+    assert(Array.isArray(historyRes.data?.images) && historyRes.data.images.length >= 2, "Gallery history returns completed generated images");
+
+    const historySearchRes = await makeRequest(server, { path: "/api/images/history?search=waterfall", method: "GET" });
+    assert(historySearchRes.statusCode === 200, "GET /api/images/history with search returns 200 OK");
+    assert(historySearchRes.data?.images?.some(img => img.prompt.toLowerCase().includes("waterfall")), "Search filter correctly finds matching prompt keywords");
+
+    // 30.7 Format Download Endpoint (PNG and WEBP)
+    const pngDownloadRes = await new Promise((resolve) => {
+      const port = server.address().port;
+      http.get(`http://127.0.0.1:${port}/api/images/download/${classicData.id}?format=png`, (res) => {
+        let len = 0;
+        res.on("data", (c) => len += c.length);
+        res.on("end", () => resolve({ statusCode: res.statusCode, headers: res.headers, bytes: len }));
+      });
+    });
+    assert(pngDownloadRes.statusCode === 200, "Download with ?format=png returns 200 OK");
+    assert(pngDownloadRes.headers["content-type"] === "image/png", "Download converts to image/png");
+
+    // 30.8 Frontend Image Studio & Library Component Invariants
+    const studioModalSrc = fs.readFileSync(path.join(__dirname, "../src/components/ImageStudioModal.tsx"), "utf8");
+    assert(studioModalSrc.includes("setStudioMode"), "ImageStudioModal defines mode toggle");
+    assert(studioModalSrc.includes('"standard"'), "ImageStudioModal supports Standard mode");
+    assert(studioModalSrc.includes('"classic"'), "ImageStudioModal supports Classic mode");
+    assert(studioModalSrc.includes("handleEnhancePrompt"), "ImageStudioModal implements prompt enhancement");
+    assert(studioModalSrc.includes("applyEnhancedPrompt"), "ImageStudioModal supports accepting enhanced prompt");
+    assert(studioModalSrc.includes("rejectEnhancedPrompt"), "ImageStudioModal supports rejecting enhanced prompt");
+    assert(studioModalSrc.includes("handleImageUpload"), "ImageStudioModal implements reference image upload");
+    assert(studioModalSrc.includes("selectedStyle"), "ImageStudioModal supports style presets selection");
+    assert(studioModalSrc.includes("negativePrompt"), "ImageStudioModal implements negative prompt in classic mode");
+    assert(studioModalSrc.includes("cfgScale"), "ImageStudioModal implements CFG scale in classic mode");
+    assert(studioModalSrc.includes("steps"), "ImageStudioModal implements sampling steps in classic mode");
+    assert(studioModalSrc.includes("animate-indeterminate-bar"), "ImageStudioModal includes indeterminate progress bar");
+
+    const libraryModalSrc = fs.readFileSync(path.join(__dirname, "../src/components/ImageLibraryModal.tsx"), "utf8");
+    assert(libraryModalSrc.includes("fetchImageHistoryApi"), "ImageLibraryModal loads history from API");
+    assert(libraryModalSrc.includes("searchQuery"), "ImageLibraryModal provides prompt keyword search");
+    assert(libraryModalSrc.includes("selectedRatio"), "ImageLibraryModal provides aspect ratio filter");
+    assert(libraryModalSrc.includes("handleReusePrompt"), "ImageLibraryModal supports reusing prompt");
+
+    const sidebarSrc = fs.readFileSync(path.join(__dirname, "../src/components/Sidebar.tsx"), "utf8");
+    assert(sidebarSrc.includes("<ImageStudioModal"), "Sidebar mounts ImageStudioModal");
+    assert(sidebarSrc.includes("<ImageLibraryModal"), "Sidebar mounts ImageLibraryModal");
+    assert(sidebarSrc.includes("AI Image Studio"), "Sidebar includes AI Image Studio button");
+
+    const chatBoxSrcFinal = fs.readFileSync(path.join(__dirname, "../src/components/ChatBox.tsx"), "utf8");
+    assert(chatBoxSrcFinal.includes("<ImageStudioModal"), "ChatBox mounts ImageStudioModal");
+    assert(chatBoxSrcFinal.includes("<ImageLibraryModal"), "ChatBox mounts ImageLibraryModal");
+    assert(chatBoxSrcFinal.includes("handleMakeVariation"), "ChatBox implements variation handler");
+
+    const genImageViewerFinal = fs.readFileSync(path.join(__dirname, "../src/components/GeneratedImageViewer.tsx"), "utf8");
+    assert(genImageViewerFinal.includes("onMakeVariation"), "GeneratedImageViewer supports onMakeVariation action");
+
+    // -------------------------------------------------------------------------
+    // 31. Image Studio Container Sizing, Z-Index Hierarchy & Library Guide Audit
+    // -------------------------------------------------------------------------
+    console.log(bold("\n31. Container Sizing, Z-Index Hierarchy & Library Guide Audit"));
+
+    const currentCss = fs.readFileSync(path.join(__dirname, "../src/index.css"), "utf8");
+    assert(currentCss.includes("--z-base: 0"), "index.css defines --z-base: 0");
+    assert(currentCss.includes("--z-card: 10"), "index.css defines --z-card: 10");
+    assert(currentCss.includes("--z-header: 10"), "index.css defines --z-header: 10");
+    assert(currentCss.includes("--z-composer: 20"), "index.css defines --z-composer: 20");
+    assert(currentCss.includes("--z-dropdown: 30"), "index.css defines --z-dropdown: 30");
+    assert(currentCss.includes("--z-modal-backdrop: 50"), "index.css defines --z-modal-backdrop: 50");
+    assert(currentCss.includes("--z-modal: 55"), "index.css defines --z-modal: 55");
+    assert(currentCss.includes("--z-drawer: 80"), "index.css defines --z-drawer: 80");
+    assert(currentCss.includes("--z-viewer: 85"), "index.css defines --z-viewer: 85");
+    assert(currentCss.includes(".z-drawer"), "index.css defines .z-drawer class");
+    assert(currentCss.includes(".z-viewer"), "index.css defines .z-viewer class");
+
+    const guideModalPath = path.join(__dirname, "../src/components/ImageLibraryGuideModal.tsx");
+    assert(fs.existsSync(guideModalPath), "ImageLibraryGuideModal.tsx component exists");
+    const guideModalSrc = fs.readFileSync(guideModalPath, "utf8");
+    assert(guideModalSrc.includes("createPortal("), "ImageLibraryGuideModal uses createPortal");
+    assert(guideModalSrc.includes("z-drawer"), "ImageLibraryGuideModal uses z-drawer backdrop");
+    assert(guideModalSrc.includes("z-viewer"), "ImageLibraryGuideModal uses z-viewer dialog layer");
+    assert(guideModalSrc.includes("e.key === \"Escape\""), "ImageLibraryGuideModal handles Escape key");
+    assert(guideModalSrc.includes("e.stopPropagation()"), "ImageLibraryGuideModal stops Escape propagation");
+
+    assert(libraryModalSrc.includes("Library Guide"), "ImageLibraryModal includes Library Guide button");
+    assert(libraryModalSrc.includes("<ImageLibraryGuideModal"), "ImageLibraryModal mounts ImageLibraryGuideModal");
+    assert(libraryModalSrc.includes("createPortal("), "ImageLibraryModal uses createPortal");
+    assert(libraryModalSrc.includes("max-w-5xl"), "ImageLibraryModal uses balanced max-w-5xl container");
+    assert(libraryModalSrc.includes("max-h-[86vh]"), "ImageLibraryModal uses balanced max-h-[86vh]");
+
+    assert(studioModalSrc.includes("createPortal("), "ImageStudioModal uses createPortal");
+    assert(studioModalSrc.includes("max-w-5xl"), "ImageStudioModal uses balanced max-w-5xl container");
+    assert(studioModalSrc.includes("max-h-[88vh]"), "ImageStudioModal uses balanced max-h-[88vh]");
+    assert(studioModalSrc.includes("z-viewer"), "ImageStudioModal lightbox uses z-viewer layer");
+
+    const studioGuideSrc = fs.readFileSync(path.join(__dirname, "../src/components/ImageStudioGuideDrawer.tsx"), "utf8");
+    assert(studioGuideSrc.includes("createPortal("), "ImageStudioGuideDrawer uses createPortal");
+    assert(studioGuideSrc.includes("z-drawer"), "ImageStudioGuideDrawer uses z-drawer backdrop");
+    assert(studioGuideSrc.includes("z-viewer"), "ImageStudioGuideDrawer uses z-viewer container");
+
+    assert(genImageViewerFinal.includes("createPortal("), "GeneratedImageViewer lightbox uses createPortal");
+    assert(genImageViewerFinal.includes("z-viewer"), "GeneratedImageViewer lightbox uses z-viewer");
+
+
   } finally {
     if (server.closeAllConnections) {
       server.closeAllConnections();

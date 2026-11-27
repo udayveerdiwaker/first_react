@@ -12,6 +12,7 @@ import {
   Image as ImageIcon,
   Globe,
   Sparkles,
+  FolderOpen,
 } from "lucide-react";
 import { useRef, useEffect, useState, useMemo } from "react";
 import type React from "react";
@@ -41,7 +42,19 @@ interface ChatInputProps {
   showScrollDown?: boolean;
   onScrollToBottom?: () => void;
   hasNewBelow?: boolean;
+  onOpenStudio?: () => void;
+  onOpenLibrary?: () => void;
 }
+
+
+const IMAGE_STYLE_PRESETS = [
+  { label: "Photorealistic", promptSuffix: "photorealistic, 8k resolution, ultra-detailed, cinematic lighting" },
+  { label: "Cinematic 3D", promptSuffix: "cinematic 3D render, octane render, Unreal Engine 5, volumetric lighting" },
+  { label: "Anime / Manga", promptSuffix: "anime style, Makoto Shinkai aesthetic, vibrant colors, detailed line art" },
+  { label: "Cyberpunk", promptSuffix: "cyberpunk, neon glow, futuristic city, atmospheric fog" },
+  { label: "Minimalist Vector", promptSuffix: "clean minimalist vector art, flat design, elegant modern graphic" },
+  { label: "Fantasy Art", promptSuffix: "epic fantasy digital painting, intricate detail, magical atmosphere" },
+];
 
 export default function ChatInput({
   input,
@@ -60,6 +73,8 @@ export default function ChatInput({
   showScrollDown = false,
   onScrollToBottom,
   hasNewBelow = false,
+  onOpenStudio,
+  onOpenLibrary,
 }: ChatInputProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const attachmentMenuRef = useRef<HTMLDivElement>(null);
@@ -319,24 +334,74 @@ export default function ChatInput({
         >
           {/* Active AI Image Mode Indicator Pill */}
           {imageMode && (
-            <div className="flex items-center justify-between border-b border-purple-500/20 bg-purple-500/10 px-3.5 py-1 text-[11px] font-semibold tracking-wider text-purple-600 dark:text-purple-300">
-              <div className="flex items-center gap-1.5">
-                <Sparkles size={12} className="animate-pulse text-purple-500" />
-                <span>AI IMAGE GENERATION MODE ({imageAspectRatio})</span>
-                <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400 ml-1">
-                  — Real AI Image Generator
-                </span>
+            <div className="flex flex-col border-b border-purple-500/20 bg-purple-500/10 px-3.5 py-1.5 text-xs text-purple-600 dark:text-purple-300">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5">
+                  <Sparkles size={12} className="animate-pulse text-purple-500 shrink-0" />
+                  <span className="font-semibold tracking-wider text-[11px]">
+                    AI IMAGE GENERATION MODE ({imageAspectRatio})
+                  </span>
+                  <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400 hidden sm:inline ml-1">
+                    — Describe the visual scene in detail
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0 ml-2">
+                  {onOpenStudio && (
+                    <button
+                      type="button"
+                      onClick={onOpenStudio}
+                      className="flex items-center gap-1 text-[11px] font-medium text-purple-600 dark:text-purple-300 hover:text-purple-700 dark:hover:text-purple-100 px-2 py-0.5 rounded-md bg-purple-500/15 border border-purple-500/30 cursor-pointer"
+                      title="Open full AI Image Studio with Standard and Classic modes"
+                    >
+                      <Sparkles size={11} />
+                      <span>Studio</span>
+                    </button>
+                  )}
+                  {onOpenLibrary && (
+                    <button
+                      type="button"
+                      onClick={onOpenLibrary}
+                      className="flex items-center gap-1 text-[11px] font-medium text-cyan-600 dark:text-cyan-300 hover:text-cyan-700 dark:hover:text-cyan-100 px-2 py-0.5 rounded-md bg-cyan-500/15 border border-cyan-500/30 cursor-pointer"
+                      title="Open Image Library & History"
+                    >
+                      <FolderOpen size={11} />
+                      <span>Library</span>
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setImageMode(false);
+                      if (mode === "image") setMode?.("auto");
+                    }}
+                    className="text-purple-500 hover:text-purple-700 dark:hover:text-purple-200 text-[10px] font-medium underline cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
               </div>
-              <button
-                type="button"
-                onClick={() => {
-                  setImageMode(false);
-                  if (mode === "image") setMode?.("auto");
-                }}
-                className="text-purple-500 hover:text-purple-700 dark:hover:text-purple-200 text-[10px] font-medium underline cursor-pointer"
-              >
-                Cancel
-              </button>
+
+              {/* Style Presets Chips */}
+              <div className="flex items-center gap-1.5 overflow-x-auto pt-1.5 pb-0.5 text-[10px] [scrollbar-width:none]">
+                <span className="text-slate-400 shrink-0 font-medium">Style:</span>
+                {IMAGE_STYLE_PRESETS.map((preset) => (
+                  <button
+                    key={preset.label}
+                    type="button"
+                    onClick={() => {
+                      if (!input.trim()) {
+                        setInput(preset.promptSuffix);
+                      } else if (!input.toLowerCase().includes(preset.label.toLowerCase())) {
+                        setInput(`${input.trim()}, ${preset.promptSuffix}`);
+                      }
+                      textareaRef.current?.focus();
+                    }}
+                    className="rounded-lg border border-purple-500/20 bg-white/70 px-2 py-0.5 text-purple-700 hover:border-purple-500 hover:bg-purple-100/60 dark:border-purple-500/30 dark:bg-[#181c2b] dark:text-purple-300 dark:hover:bg-purple-900/40 shrink-0 transition cursor-pointer"
+                  >
+                    {preset.label}
+                  </button>
+                ))}
+              </div>
             </div>
           )}
 
@@ -433,7 +498,7 @@ export default function ChatInput({
               onKeyDown={handleKeyDown}
               placeholder={
                 imageMode
-                  ? "Describe the image you want to generate in detail..."
+                  ? "Describe the image you want to create..."
                   : "Ask anything, analyze files, or search the web..."
               }
               disabled={interactionLocked}

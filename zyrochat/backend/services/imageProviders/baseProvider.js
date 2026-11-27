@@ -12,26 +12,40 @@ class BaseImageProvider {
   }
 
   /**
-   * Generates an image and returns a buffer or URL
-   * @param {Object} options
-   * @param {string} options.prompt - Detailed visual prompt
-   * @param {string} [options.aspectRatio='1:1'] - '1:1' | '16:9' | '9:16' | '4:3'
-   * @param {string} [options.size] - e.g. '1024x1024'
-   * @param {string} [options.quality='standard'] - 'standard' | 'hd'
-   * @param {string} [options.style='vivid'] - 'vivid' | 'natural'
-   * @param {string} [options.model] - Specific model name
-   * @param {AbortSignal} [options.signal]
-   * @returns {Promise<{ buffer: Buffer, mimeType: string, revisedPrompt?: string, width: number, height: number, providerModel: string }>}
-   */
-  async generate(_options) {
-    throw new Error(`generate() not implemented by provider: ${this.name}`);
-  }
-
-  /**
    * Returns list of supported aspect ratios
    */
   getSupportedAspectRatios() {
-    return ["1:1", "16:9", "9:16", "4:3"];
+    return ["1:1", "16:9", "9:16", "4:3", "3:2"];
+  }
+
+  /**
+   * Returns list of supported models
+   */
+  getSupportedModels() {
+    return [{ id: "default", name: "Default Model", recommended: true }];
+  }
+
+  /**
+   * Returns capabilities object describing what this provider genuinely supports
+   */
+  getCapabilities() {
+    return {
+      provider: this.name,
+      modes: ["standard", "classic"],
+      models: this.getSupportedModels(),
+      aspectRatios: this.getSupportedAspectRatios(),
+      defaultModel: "default",
+      features: {
+        negativePrompt: false,
+        seed: true,
+        cfgScale: false,
+        steps: false,
+        multiImage: true,
+        referenceImage: false,
+        promptEnhance: true,
+        formats: ["png", "jpeg", "webp"],
+      },
+    };
   }
 
   /**
@@ -39,6 +53,14 @@ class BaseImageProvider {
    */
   isConfigured() {
     return true;
+  }
+
+  /**
+   * Generates an image and returns a buffer or URL
+   * @param {Object} options
+   */
+  async generate(_options) {
+    throw new Error(`generate() not implemented by provider: ${this.name}`);
   }
 }
 

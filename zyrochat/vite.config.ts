@@ -20,6 +20,8 @@ export default defineConfig({
     tailwindcss(), // Processes Tailwind CSS and optimizes it
   ],
   server: {
+    port: 3000,
+    host: true,
     watch: {
       ignored: [
         "**/backend/**",
@@ -32,7 +34,14 @@ export default defineConfig({
     },
     allowedHosts: [
       "riot-protector-operate.ngrok-free.dev"
-    ]
+    ],
+    proxy: {
+      "/api": {
+        target: "http://localhost:5000",
+        changeOrigin: true,
+        secure: false,
+      }
+    }
   }
 });
 

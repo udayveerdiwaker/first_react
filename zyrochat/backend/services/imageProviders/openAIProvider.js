@@ -15,6 +15,39 @@ class OpenAIImageProvider extends BaseImageProvider {
     return Boolean(this.apiKey && this.apiKey.trim().length > 0);
   }
 
+  getSupportedModels() {
+    return [
+      { id: "dall-e-3", name: "DALL-E 3", description: "OpenAI flagship high-fidelity image generator", recommended: true },
+      { id: "dall-e-2", name: "DALL-E 2", description: "Fast legacy model with multi-image support" },
+    ];
+  }
+
+  getSupportedAspectRatios() {
+    return ["1:1", "16:9", "9:16", "4:3", "3:2"];
+  }
+
+  getCapabilities() {
+    return {
+      provider: "openai",
+      modes: ["standard", "classic"],
+      models: this.getSupportedModels(),
+      aspectRatios: this.getSupportedAspectRatios(),
+      defaultModel: this.defaultModel,
+      features: {
+        negativePrompt: false, // DALL-E handles prompt revisions automatically
+        seed: false,
+        cfgScale: false,
+        steps: false,
+        multiImage: true,
+        referenceImage: true,
+        promptEnhance: true,
+        quality: true,
+        style: true,
+        formats: ["png", "jpeg", "webp"],
+      },
+    };
+  }
+
   mapAspectRatioToSize(aspectRatio, model) {
     if (model === "dall-e-2") {
       return { size: "1024x1024", width: 1024, height: 1024 };
@@ -27,6 +60,8 @@ class OpenAIImageProvider extends BaseImageProvider {
         return { size: "1024x1792", width: 1024, height: 1792 };
       case "4:3":
         return { size: "1024x1024", width: 1024, height: 1024 };
+      case "3:2":
+        return { size: "1792x1024", width: 1792, height: 1024 };
       case "1:1":
       default:
         return { size: "1024x1024", width: 1024, height: 1024 };
@@ -46,6 +81,7 @@ class OpenAIImageProvider extends BaseImageProvider {
       quality = "standard",
       style = "vivid",
       model = this.defaultModel,
+      n = 1,
       signal,
     } = options;
 
@@ -54,7 +90,7 @@ class OpenAIImageProvider extends BaseImageProvider {
     const payload = {
       model,
       prompt,
-      n: 1,
+      n: model === "dall-e-3" ? 1 : Math.min(4, Math.max(1, n)),
       size,
       response_format: "b64_json",
     };

@@ -1,3 +1,4 @@
+import { getBackendUrl } from "../utils/backendUrl";
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -54,8 +55,7 @@ export default function ResearchPanelModal({
   const [copied, setCopied] = useState(false);
   const [errorMsg, setErrorMsg] = useState("");
 
-  const BACKEND_URL =
-    import.meta.env.VITE_BACKEND_URL?.replace(/\/$/, "") || "http://localhost:5000";
+  const BACKEND_URL = getBackendUrl();
 
   // Fetch saved sessions
   const fetchSessions = async () => {

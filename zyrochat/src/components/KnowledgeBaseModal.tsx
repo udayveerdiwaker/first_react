@@ -1,3 +1,4 @@
+import { getBackendUrl } from "../utils/backendUrl";
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -68,8 +69,7 @@ export default function KnowledgeBaseModal({ isOpen, onClose }: KnowledgeBaseMod
   const [queryResults, setQueryResults] = useState<MatchChunk[]>([]);
   const [isSearching, setIsSearching] = useState(false);
 
-  const BACKEND_URL =
-    import.meta.env.VITE_BACKEND_URL?.replace(/\/$/, "") || "http://localhost:5000";
+  const BACKEND_URL = getBackendUrl();
 
   const fetchKbs = async () => {
     try {

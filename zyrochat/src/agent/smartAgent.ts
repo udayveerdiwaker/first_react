@@ -3,10 +3,10 @@ import { getToolDefinitions, runToolByName } from "./toolRegistry";
 import { streamOpenRouterText, streamTextByCharacter } from "../lib/streaming";
 import type { ChatMessage, SourceCitation, ToolStatusInfo } from "./types";
 import { resolveArtifactContext } from "../utils/artifactContext";
+import { getBackendUrl } from "../utils/backendUrl";
 
 // The backend URL where we send chat API calls
-const BACKEND_BASE_URL =
-  import.meta.env.VITE_BACKEND_URL?.replace(/\/$/, "") || "http://localhost:5000";
+const BACKEND_BASE_URL = getBackendUrl();
 
 const BACKEND_CHAT_URL = `${BACKEND_BASE_URL}/api/openrouter/chat`;
 const BACKEND_SEARCH_URL = `${BACKEND_BASE_URL}/api/search`;

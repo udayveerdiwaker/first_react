@@ -1,10 +1,9 @@
+import { getBackendUrl } from "../utils/backendUrl";
 import type { AgentToolDefinition } from "./types";
 
 // The backend URL where the MCP tools live.
 // This is configured via environment variables, defaulting to localhost:5000 during development.
-const BACKEND_URL =
-  import.meta.env.VITE_BACKEND_URL?.replace(/\/$/, "") ||
-  "http://localhost:5000";
+const BACKEND_URL = getBackendUrl();
 
 /**
  * Response format from the backend when listing available tools.

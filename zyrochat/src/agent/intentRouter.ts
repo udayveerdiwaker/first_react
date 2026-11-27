@@ -12,7 +12,7 @@ export type IntentType =
   | "CODING"
   | "NORMAL_CHAT";
 
-export type AspectRatioOption = "1:1" | "16:9" | "9:16" | "4:3";
+export type AspectRatioOption = "1:1" | "16:9" | "9:16" | "4:3" | "3:2";
 
 export interface IntentResult {
   intent: IntentType;
@@ -65,6 +65,15 @@ export function extractAspectRatio(text: string): {
     /\bstandard\s+photo\b/i,
   ];
 
+  // 3:2 Photography patterns
+  const threeTwoPatterns = [
+    /\b(?:in\s+)?3:2\b/i,
+    /\b(?:in\s+)?3x2\b/i,
+    /\b(?:in\s+)?3\/2\b/i,
+    /\bphotography\s+aspect\b/i,
+    /\b35mm\b/i,
+  ];
+
   // 1:1 Square patterns
   const squarePatterns = [
     /\b(?:in\s+)?1:1\b/i,
@@ -97,6 +106,16 @@ export function extractAspectRatio(text: string): {
     for (const p of fourThreePatterns) {
       if (p.test(cleaned)) {
         detectedRatio = "4:3";
+        cleaned = cleaned.replace(p, " ").trim();
+        break;
+      }
+    }
+  }
+
+  if (!detectedRatio) {
+    for (const p of threeTwoPatterns) {
+      if (p.test(cleaned)) {
+        detectedRatio = "3:2";
         cleaned = cleaned.replace(p, " ").trim();
         break;
       }
@@ -193,7 +212,7 @@ export function classifyIntent(
 
   if (hasRecentImageGeneration && !isMetaQuestion && !isCodeRelatedImage) {
     const isRefinementQuery =
-      /^(?:make\s+it|change\s+it|turn\s+it|add\s+|remove\s+|now\s+make|without\s+|more\s+|less\s+|replace\s+|regenerate|in\s+(?:16:9|9:16|4:3|1:1)|in\s+landscape|in\s+portrait|in\s+square|different\s+background|same\s+thing\s+but)\b/i.test(
+      /^(?:make\s+it|change\s+it|turn\s+it|add\s+|remove\s+|now\s+make|without\s+|more\s+|less\s+|replace\s+|regenerate|in\s+(?:16:9|9:16|4:3|3:2|1:1)|in\s+landscape|in\s+portrait|in\s+square|different\s+background|same\s+thing\s+but)\b/i.test(
         lower
       ) ||
       (/\b(?:the\s+image|this\s+image|the\s+picture|the\s+photo)\b/i.test(lower) &&
@@ -236,10 +255,10 @@ export function classifyIntent(
 
     // Direct Creation Phrases
     const isImageCreationPhrase =
-      /\b(?:generate|create|render|draw|paint|illustrate|produce|make)\s+(?:an?\s+|me\s+an?\s+|us\s+an?\s+)?(?:image|picture|photo|photograph|illustration|drawing|artwork|poster|wallpaper|portrait|graphic|banner|avatar)\b/i.test(
+      /\b(?:generate|create|render|draw|paint|illustrate|produce|make)\s+(?:an?\s+|me\s+an?\s+|us\s+an?\s+)?(?:[\w-]+\s+)*(?:image|picture|photo|photograph|illustration|drawing|artwork|poster|wallpaper|portrait|graphic|banner|avatar|advertisement|visual)\b/i.test(
         lower
       ) ||
-      /\b(?:image|picture|photo|illustration|portrait|wallpaper)\s+of\b/i.test(
+      /\b(?:image|picture|photo|illustration|portrait|wallpaper|advertisement)\s+of\b/i.test(
         lower
       ) ||
       /^(?:draw|paint|sketch)\s+(?:me\s+|us\s+)?an?\b/i.test(lower);
@@ -250,7 +269,7 @@ export function classifyIntent(
       // Clean leading conversational prefixes like "please generate an image of" -> actual subject
       const subjectPrompt = cleanedPrompt
         .replace(
-          /^(?:please\s+|can\s+you\s+|could\s+you\s+)?(?:generate|create|render|draw|paint|illustrate|produce|make)\s+(?:an?\s+|me\s+an?\s+|us\s+an?\s+)?(?:image|picture|photo|photograph|illustration|drawing|artwork|poster|wallpaper|portrait|graphic|banner|avatar)\s+(?:of\s+|showing\s+|depicting\s+)?/i,
+          /^(?:please\s+|can\s+you\s+|could\s+you\s+)?(?:generate|create|render|draw|paint|illustrate|produce|make)\s+(?:an?\s+|me\s+an?\s+|us\s+an?\s+)?(?:[\w-]+\s+)*(?:image|picture|photo|photograph|illustration|drawing|artwork|poster|wallpaper|portrait|graphic|banner|avatar|advertisement|visual)\s+(?:of\s+|showing\s+|depicting\s+)?/i,
           ""
         )
         .replace(/^(?:draw|paint|sketch)\s+(?:me\s+|us\s+)?(?:an?\s+)?/i, "")
