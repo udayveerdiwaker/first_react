@@ -250,6 +250,39 @@ html.dark ::-webkit-scrollbar-thumb:hover {
   animation: luminousBeam 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
 }
 
+@keyframes particleFloat {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.85);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate3d(var(--tx, 6px), var(--ty, -10px), 0) scale(1.15);
+    opacity: 0.9;
+  }
+}
+
+.animate-particle-float {
+  animation: particleFloat var(--dur, 3.2s) ease-in-out infinite;
+  animation-delay: var(--delay, 0s);
+  will-change: transform, opacity;
+}
+
+@keyframes artworkDrift {
+  0%, 100% {
+    transform: translate3d(-4%, -3%, 0) scale(1);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(4%, 3%, 0) scale(1.06);
+    opacity: 0.85;
+  }
+}
+
+.animate-artwork-drift {
+  animation: artworkDrift 6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
 @media (prefers-reduced-motion: reduce) {
   * {
     animation-duration: 0.01ms !important;

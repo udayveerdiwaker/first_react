@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
 import {
   Download,
@@ -8,18 +8,22 @@ import {
   Check,
   Maximize2,
   X,
-  Square,
   Share2,
   ZoomIn,
   ZoomOut,
   ChevronLeft,
   ChevronRight,
   RefreshCw,
+  Gamepad2,
+  Sparkles,
+  MoreHorizontal,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { ImageGenerationInfo } from "../agent/types";
 import type { AspectRatioOption } from "./ImageGenerationToggle";
 import { getBackendUrl } from "../utils/backendUrl";
+import CreativePlaygroundGames, { type MiniGameId } from "./CreativePlaygroundGames";
+import { formatMessageTime, formatDurationSeconds } from "../utils/dateTime";
 
 interface GeneratedImageViewerProps {
   imageGeneration: ImageGenerationInfo;
@@ -103,11 +107,75 @@ export default function GeneratedImageViewer({
   onMakeVariation,
   onCancel,
 }: GeneratedImageViewerProps) {
+  void onCancel;
   const [copied, setCopied] = useState(false);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [moreMenuOpen, setMoreMenuOpen] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const [zoomScale, setZoomScale] = useState(1);
+  const moreMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!moreMenuOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
+        setMoreMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [moreMenuOpen]);
+
+  // ZyroChat Creative Playground & AI Image Creation Flow state
+  const [showPlayground, setShowPlayground] = useState(false);
+  const [activeGame, setActiveGame] = useState<MiniGameId>("memory");
+  const [justFinishedWhilePlaying, setJustFinishedWhilePlaying] = useState(false);
+  const [elapsedSec, setElapsedSec] = useState(0);
+  const generationStartRef = useRef<number>(Date.now());
+  const trackedGenIdRef = useRef<string>(imageGeneration.id);
+  const wasPlayingRef = useRef(false);
+
+  const isGeneratingOrPending =
+    imageGeneration.status === "generating" ||
+    imageGeneration.status === "pending";
+
+  // Reset elapsed timer only when a brand-new generation ID begins
+  useEffect(() => {
+    if (trackedGenIdRef.current !== imageGeneration.id) {
+      trackedGenIdRef.current = imageGeneration.id;
+      generationStartRef.current = Date.now();
+      setElapsedSec(0);
+      setImageLoaded(false);
+      setJustFinishedWhilePlaying(false);
+    }
+  }, [imageGeneration.id]);
+
+  // Track wall-clock elapsed time so tab backgrounding never stalls stages
+  useEffect(() => {
+    if (!isGeneratingOrPending) return;
+    const updateElapsed = () => {
+      setElapsedSec(Math.floor((Date.now() - generationStartRef.current) / 1000));
+    };
+    updateElapsed();
+    const timer = window.setInterval(updateElapsed, 1000);
+    return () => window.clearInterval(timer);
+  }, [isGeneratingOrPending]);
+
+  // Track if user opened playground during generation; auto-minimize & notify on completion
+  useEffect(() => {
+    if (isGeneratingOrPending && showPlayground) {
+      wasPlayingRef.current = true;
+    }
+  }, [isGeneratingOrPending, showPlayground]);
+
+  useEffect(() => {
+    if (imageGeneration.status === "completed" && wasPlayingRef.current) {
+      wasPlayingRef.current = false;
+      setShowPlayground(false);
+      setJustFinishedWhilePlaying(true);
+    }
+  }, [imageGeneration.status]);
 
   const backendUrl = getBackendUrl();
 
@@ -145,34 +213,34 @@ export default function GeneratedImageViewer({
 
   const isMultiple = allImages.length > 1;
 
-  // Compact, centered responsive image sizing tailored for conversational chat (inspired by ChatGPT)
+  // Compact, left-aligned responsive image sizing tailored for conversational chat (320-360px preferred, 380px max)
   // Unified across loading, failed, and completed states to eliminate layout jumps
   const layout = (() => {
     switch (imageGeneration.aspectRatio) {
       case "16:9":
         return {
-          cardMaxW: "w-full max-w-xl sm:max-w-[460px] md:max-w-[480px]",
+          cardMaxW: "w-full max-w-[min(100%,340px)] sm:max-w-[360px] md:max-w-[380px]",
           aspectRatio: "aspect-video",
         };
       case "9:16":
         return {
-          cardMaxW: "w-full max-w-[280px] sm:max-w-[320px]",
+          cardMaxW: "w-full max-w-[min(100%,240px)] sm:max-w-[260px] md:max-w-[280px]",
           aspectRatio: "aspect-[9/16]",
         };
       case "4:3":
         return {
-          cardMaxW: "w-full max-w-[380px] sm:max-w-[440px]",
+          cardMaxW: "w-full max-w-[min(100%,340px)] sm:max-w-[360px] md:max-w-[380px]",
           aspectRatio: "aspect-[4/3]",
         };
       case "3:2":
         return {
-          cardMaxW: "w-full max-w-xl sm:max-w-[440px] md:max-w-[460px]",
+          cardMaxW: "w-full max-w-[min(100%,340px)] sm:max-w-[360px] md:max-w-[380px]",
           aspectRatio: "aspect-[3/2]",
         };
       case "1:1":
       default:
         return {
-          cardMaxW: "w-full max-w-[360px] sm:max-w-[400px] md:max-w-[420px]",
+          cardMaxW: "w-full max-w-[min(100%,320px)] sm:max-w-[350px] md:max-w-[380px]",
           aspectRatio: "aspect-square",
         };
     }
@@ -264,76 +332,134 @@ export default function GeneratedImageViewer({
     };
   }, [lightboxOpen, handlePrevImage, handleNextImage, handleZoomIn, handleZoomOut, handleResetZoom]);
 
-  // 1. Compact, Minimal & Smooth In-Chat AI Image Generation Loader (Inspired by ChatGPT)
+  // 1. ZyroChat AI Image Creation Flow + Optional Creative Playground (Left-Aligned & Compact)
   if (
     imageGeneration.status === "generating" ||
     imageGeneration.status === "pending"
   ) {
     const isPending = imageGeneration.status === "pending";
+    const stageLabel = isPending
+      ? "Preparing your prompt..."
+      : elapsedSec < 4
+      ? "Understanding your idea..."
+      : elapsedSec < 10
+      ? "Creating your artwork..."
+      : "Adding final details...";
 
     return (
-      <div className={`w-full ${layout.cardMaxW} mx-auto overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100/90 dark:border-white/10 dark:bg-[#111C26] transition-all duration-300 shadow-sm`}>
-        <div
-          className={`relative w-full ${layout.aspectRatio} overflow-hidden rounded-2xl flex flex-col items-center justify-center p-4 text-center select-none`}
-        >
-          {/* Subtle soft surface shimmer */}
-          <div className="pointer-events-none absolute inset-0 -translate-x-full animate-subtle-shimmer bg-gradient-to-r from-transparent via-white/[0.04] dark:via-purple-500/[0.04] to-transparent" />
-
-          {/* Centered Graphic with Minimal Icon Pulse */}
-          <div className="relative z-10 flex flex-col items-center justify-center gap-2.5 max-w-xs px-3 select-none">
-            {/* Outline Photo Icon with Dual Sparkles */}
-            <div className="relative text-purple-400 dark:text-purple-400 animate-icon-pulse">
-              <PictureOutlineIcon className="w-10 h-10 sm:w-11 sm:h-11" />
-            </div>
-
-            {/* Status Typography */}
-            <div className="space-y-0.5 text-center">
-              <h3
-                aria-live="polite"
-                className="text-xs sm:text-sm font-semibold tracking-tight text-slate-800 dark:text-slate-100 select-none leading-snug"
-              >
-                {isPending ? "Preparing image..." : "Creating image..."}
-              </h3>
-              <p className="text-[11px] text-slate-400 dark:text-slate-400 font-normal text-center select-none line-clamp-1 italic max-w-[240px]">
-                &ldquo;{imageGeneration.prompt}&rdquo;
-              </p>
-            </div>
-
-            {/* Glowing Capsule Indeterminate Progress Bar */}
+      <div className={`w-full ${layout.cardMaxW} flex flex-col items-start gap-2`}>
+        {/* Compact Image-Shaped Placeholder (matches final image aspect ratio) */}
+        <div className="w-full overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100/90 dark:border-white/10 dark:bg-[#111C26] transition-all duration-300 shadow-sm">
+          <div
+            className={`relative w-full ${layout.aspectRatio} overflow-hidden rounded-2xl flex flex-col items-center justify-center p-4 text-center select-none`}
+          >
+            {/* Soft animated ambient artwork gradient */}
             <div
-              role="progressbar"
-              aria-label="Creating your image..."
-              aria-busy="true"
-              className="w-32 sm:w-40 h-1.5 rounded-full bg-slate-200/80 dark:bg-[#181432]/80 border border-purple-500/20 relative overflow-hidden mt-0.5 shadow-inner"
-            >
-              <div className="absolute top-0 bottom-0 bg-gradient-to-r from-transparent via-[#c084fc] to-transparent rounded-full shadow-[0_0_8px_rgba(192,132,252,0.8)] animate-indeterminate-bar" />
+              className="pointer-events-none absolute -inset-6 animate-artwork-drift opacity-60"
+              style={{
+                background:
+                  "radial-gradient(circle at 30% 35%, rgba(6,182,212,0.12), transparent 55%), radial-gradient(circle at 70% 65%, rgba(168,85,247,0.14), transparent 55%)",
+              }}
+            />
+
+            {/* Subtle soft surface shimmer */}
+            <div className="pointer-events-none absolute inset-0 -translate-x-full animate-subtle-shimmer bg-gradient-to-r from-transparent via-white/[0.05] dark:via-purple-500/[0.06] to-transparent" />
+
+            {/* Centered Creative AI Icon + Floating Particles */}
+            <div className="relative z-10 flex flex-col items-center justify-center gap-2.5 max-w-xs px-3 select-none">
+              <div className="relative flex items-center justify-center">
+                {/* Tiny Animated Particles */}
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-2 -left-3 h-1.5 w-1.5 rounded-full bg-cyan-400/80 animate-particle-float"
+                  style={{ ["--tx" as string]: "-4px", ["--ty" as string]: "-8px", ["--dur" as string]: "2.8s", ["--delay" as string]: "0s" }}
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -top-1 -right-4 h-1 w-1 rounded-full bg-purple-400/85 animate-particle-float"
+                  style={{ ["--tx" as string]: "6px", ["--ty" as string]: "-7px", ["--dur" as string]: "3.4s", ["--delay" as string]: "0.5s" }}
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-1 -left-4 h-1 w-1 rounded-full bg-purple-300/80 animate-particle-float"
+                  style={{ ["--tx" as string]: "-5px", ["--ty" as string]: "6px", ["--dur" as string]: "3.1s", ["--delay" as string]: "0.9s" }}
+                />
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute -bottom-2 -right-3 h-1.5 w-1.5 rounded-full bg-cyan-300/75 animate-particle-float"
+                  style={{ ["--tx" as string]: "5px", ["--ty" as string]: "7px", ["--dur" as string]: "2.6s", ["--delay" as string]: "1.3s" }}
+                />
+
+                {/* Outline Photo Icon with Dual Sparkles */}
+                <div className="relative text-purple-400 dark:text-purple-400 animate-icon-pulse">
+                  <PictureOutlineIcon className="w-10 h-10 sm:w-11 sm:h-11" />
+                </div>
+              </div>
+
+              {/* Status Typography */}
+              <div className="space-y-0.5 text-center">
+                <h3
+                  aria-live="polite"
+                  className="text-xs sm:text-sm font-semibold tracking-tight text-slate-800 dark:text-slate-100 select-none leading-snug"
+                >
+                  {stageLabel}
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400 font-normal text-center select-none line-clamp-1 italic max-w-[240px]">
+                  &ldquo;{imageGeneration.prompt}&rdquo;
+                </p>
+              </div>
+
+              {/* Indeterminate Shimmer Progress Bar (no fake percentages) */}
+              <div
+                role="progressbar"
+                aria-label="Creating your image..."
+                aria-busy="true"
+                className="w-32 sm:w-40 h-1.5 rounded-full bg-slate-200/80 dark:bg-[#181432]/80 border border-purple-500/20 relative overflow-hidden mt-0.5 shadow-inner"
+              >
+                <div className="absolute top-0 bottom-0 bg-gradient-to-r from-transparent via-[#c084fc] to-transparent rounded-full shadow-[0_0_8px_rgba(192,132,252,0.8)] animate-indeterminate-bar" />
+              </div>
+
+              {/* Accessible screen reader text */}
+              <span className="sr-only">Creating image... Preparing image...</span>
+
+              {/* Actual Generation Start Timestamp */}
+              {imageGeneration.createdAt && (
+                <span className="text-[10px] text-slate-400 dark:text-slate-500">
+                  Image generation started · {formatMessageTime(imageGeneration.createdAt)}
+                </span>
+              )}
             </div>
-
-            {/* Accessible screen reader text */}
-            <span className="sr-only">Creating image... Preparing image...</span>
           </div>
+        </div>
 
-          {/* Discreet Frosted Glass Stop button */}
-          {onCancel && (
-            <button
-              type="button"
-              onClick={onCancel}
-              className="absolute top-2.5 right-2.5 flex items-center gap-1 rounded-lg border border-slate-200/60 dark:border-white/10 bg-white/70 dark:bg-black/40 hover:bg-white dark:hover:bg-black/70 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300 transition backdrop-blur-md cursor-pointer z-10 shadow-xs"
-              title="Stop generation"
-            >
-              <Square size={9} className="fill-current text-slate-400" />
-              <span>Stop</span>
-            </button>
-          )}
+        {/* Smart Waiting Experience Toggle ("Play while you wait") */}
+        <div className="w-full flex flex-col items-start gap-2">
+          <button
+            type="button"
+            onClick={() => setShowPlayground((prev) => !prev)}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-white/[0.04] hover:bg-slate-50 dark:hover:bg-white/[0.08] px-2.5 py-1.5 text-[11px] font-medium text-slate-600 dark:text-slate-300 transition cursor-pointer shadow-xs"
+          >
+            <Gamepad2 size={13} className="text-cyan-500" />
+            <span>{showPlayground ? "Hide mini-games" : "Play while you wait"}</span>
+          </button>
+
+          {/* Keep CreativePlaygroundGames mounted while generating so state persists across hide/reopen */}
+          <div className={showPlayground ? "w-full block" : "hidden"}>
+            <CreativePlaygroundGames
+              activeGame={activeGame}
+              onSelectGame={setActiveGame}
+              onMinimize={() => setShowPlayground(false)}
+            />
+          </div>
         </div>
       </div>
     );
   }
 
-  // 2. Cancelled State (Compact & Minimal)
+  // 2. Cancelled State (Left-Aligned, Compact & Minimal)
   if (imageGeneration.status === "cancelled") {
     return (
-      <div className={`w-full ${layout.cardMaxW} mx-auto overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100/90 dark:border-white/10 dark:bg-[#111C26] transition-all duration-300 shadow-sm`}>
+      <div className={`w-full ${layout.cardMaxW} overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-100/90 dark:border-white/10 dark:bg-[#111C26] transition-all duration-300 shadow-sm`}>
         <div
           className={`relative w-full ${layout.aspectRatio} overflow-hidden rounded-2xl flex flex-col items-center justify-center p-4 text-center select-none`}
         >
@@ -369,10 +495,10 @@ export default function GeneratedImageViewer({
     );
   }
 
-  // 3. Failed State (Compact & Minimal)
+  // 3. Failed State (Left-Aligned, Compact & Minimal)
   if (imageGeneration.status === "failed") {
     return (
-      <div className={`w-full ${layout.cardMaxW} mx-auto overflow-hidden rounded-2xl border border-rose-500/25 bg-rose-50/50 dark:border-rose-500/25 dark:bg-[#111C26] transition-all duration-300 shadow-sm`}>
+      <div className={`w-full ${layout.cardMaxW} overflow-hidden rounded-2xl border border-rose-500/25 bg-rose-50/50 dark:border-rose-500/25 dark:bg-[#111C26] transition-all duration-300 shadow-sm`}>
         <div
           className={`relative w-full ${layout.aspectRatio} overflow-hidden rounded-2xl flex flex-col items-center justify-center p-4 text-center select-none`}
         >
@@ -408,10 +534,24 @@ export default function GeneratedImageViewer({
     );
   }
 
-  // 4. Completed State: Clean, Compact, Centered In-Chat Presentation
+  // 4. Completed State: Clean, Compact, Left-Aligned In-Chat Presentation
   return (
     <>
-      <div className={`w-full ${isMultiple ? "max-w-xl" : layout.cardMaxW} mx-auto flex flex-col items-center gap-1.5 group select-none`}>
+      <div className={`${isMultiple ? "w-full max-w-xl" : layout.cardMaxW} flex flex-col items-start gap-1.5 group select-none`}>
+        {justFinishedWhilePlaying && (
+          <div className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-700 dark:text-emerald-300">
+            <Sparkles size={12} />
+            <span>Your image is ready!</span>
+            <button
+              type="button"
+              onClick={() => setJustFinishedWhilePlaying(false)}
+              className="ml-1 text-emerald-600/80 hover:text-emerald-900 dark:text-emerald-300/80 dark:hover:text-white cursor-pointer"
+              aria-label="Dismiss notification"
+            >
+              <X size={11} />
+            </button>
+          </div>
+        )}
       {/* Multi-image grid vs Single image card */}
       {isMultiple ? (
         <div className="grid grid-cols-2 gap-2 w-full">
@@ -428,13 +568,13 @@ export default function GeneratedImageViewer({
                 loading="lazy"
                 decoding="async"
               />
-              <div className="absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition-opacity duration-150 group-hover/item:opacity-100">
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition-opacity duration-150 group-hover/item:opacity-100">
                 <span className="flex items-center gap-1 rounded-lg bg-black/75 px-2.5 py-1 text-xs font-medium text-white backdrop-blur-md">
                   <Maximize2 size={12} />
                   Expand
                 </span>
               </div>
-              <div className="absolute top-2 left-2">
+              <div className="pointer-events-none absolute top-2 left-2">
                 <span className="rounded-md bg-black/60 px-1.5 py-0.5 text-[9px] font-medium text-white/90 backdrop-blur-md">
                   {i + 1}/{allImages.length}
                 </span>
@@ -443,14 +583,19 @@ export default function GeneratedImageViewer({
           ))}
         </div>
       ) : (
-        /* Single Image Preview: Compact, Border-Radiused, Centered */
-        <div
-          className={`relative w-full ${layout.aspectRatio} overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-950 dark:border-white/10 dark:bg-[#0c101b] shadow-sm flex items-center justify-center cursor-pointer`}
-          onClick={() => openLightboxAtIndex(0)}
+        /* Single Image Preview: Compact, Border-Radiused, Left-Aligned, Reliable Click Trigger */
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            openLightboxAtIndex(0);
+          }}
+          aria-label="Open full-size image preview"
+          className={`group/img relative w-full ${layout.aspectRatio} overflow-hidden rounded-2xl border border-slate-200/80 bg-slate-950 dark:border-white/10 dark:bg-[#0c101b] shadow-sm flex items-center justify-center cursor-pointer p-0 text-left focus:outline-none focus:ring-2 focus:ring-cyan-500/50`}
         >
           {/* Subtle loading placeholder while browser decodes image */}
           {!imageLoaded && (
-            <div className="absolute inset-0 flex flex-col items-center justify-center bg-slate-100 dark:bg-[#111C26] text-slate-400">
+            <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-slate-100 dark:bg-[#111C26] text-slate-400">
               <div className="pointer-events-none absolute inset-0 -translate-x-full animate-subtle-shimmer bg-gradient-to-r from-transparent via-white/[0.03] dark:via-purple-500/[0.04] to-transparent" />
               <div className="text-purple-400/80 animate-icon-pulse">
                 <PictureOutlineIcon className="w-8 h-8" />
@@ -464,142 +609,156 @@ export default function GeneratedImageViewer({
             onLoad={() => setImageLoaded(true)}
             className={`w-full h-full object-contain transition-all duration-500 ease-out ${
               imageLoaded ? "opacity-100 scale-100 blur-0" : "opacity-0 scale-[0.99] blur-[2px]"
-            } group-hover:scale-[1.01]`}
+            } group-hover/img:scale-[1.01]`}
             loading="lazy"
             decoding="async"
           />
 
-          {/* Hover overlay hint */}
-          <div className="absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition-opacity duration-200 group-hover:opacity-100">
+          {/* Hover overlay hint (pointer-events-none so it never blocks clicks) */}
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/35 opacity-0 transition-opacity duration-200 group-hover/img:opacity-100">
             <span className="flex items-center gap-1.5 rounded-xl bg-black/75 px-3 py-1.5 text-xs font-medium text-white backdrop-blur-md shadow-lg">
               <Maximize2 size={13} />
               Click to expand
             </span>
           </div>
-
-          {/* Discreet Ratio & Provider Badge */}
-          <div className="absolute top-2.5 left-2.5 flex items-center gap-1">
-            <span className="rounded-md bg-black/55 px-1.5 py-0.5 text-[9px] font-medium text-white/90 backdrop-blur-md">
-              {imageGeneration.aspectRatio || "1:1"}
-            </span>
-            {imageGeneration.provider && (
-              <span className="rounded-md bg-purple-950/70 border border-purple-500/30 px-1.5 py-0.5 text-[9px] font-medium text-purple-300 backdrop-blur-md">
-                {imageGeneration.provider}
-              </span>
-            )}
-          </div>
-        </div>
+        </button>
       )}
 
-      {/* Compact Action Toolbar Docked Directly Under Image */}
-      <div className="w-full flex items-center justify-between px-1 py-0.5 text-slate-500 dark:text-slate-400">
-        <div className="flex items-center gap-0.5">
-          {/* Download Button */}
-          <a
-            href={downloadUrl}
-            download
-            className="flex items-center justify-center h-7 w-7 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
-            title="Download image"
-            aria-label="Download image"
-          >
-            <Download size={13} />
-          </a>
+      {/* Compact Left-Aligned Image Action Toolbar (No Duplicate Actions or Redundant Badges) */}
+      <div className="relative flex items-center gap-0.5 py-0.5 text-slate-500 dark:text-slate-400">
+        {/* Download Button */}
+        <a
+          href={downloadUrl}
+          download
+          className="flex items-center justify-center h-7 w-7 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+          title="Download image"
+          aria-label="Download image"
+        >
+          <Download size={13} />
+        </a>
 
-          {/* Open Fullscreen Lightbox */}
+        {/* Open Fullscreen Lightbox */}
+        <button
+          type="button"
+          onClick={() => openLightboxAtIndex(0)}
+          className="flex items-center justify-center h-7 w-7 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+          title="Open full-size"
+          aria-label="Open full-size"
+        >
+          <Maximize2 size={13} />
+        </button>
+
+        {/* Copy Image Link */}
+        <button
+          type="button"
+          onClick={handleCopy}
+          className="flex items-center justify-center h-7 w-7 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
+          title="Copy image link"
+          aria-label="Copy image link"
+        >
+          {copied ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
+        </button>
+
+        {/* Edit Prompt */}
+        {onEditPrompt && (
           <button
             type="button"
-            onClick={() => openLightboxAtIndex(0)}
-            className="flex items-center justify-center h-7 w-7 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
-            title="Open in full screen"
-            aria-label="Open in full screen"
+            onClick={() => onEditPrompt(imageGeneration.prompt)}
+            className="flex items-center justify-center h-7 w-7 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 hover:text-purple-600 dark:hover:text-purple-400 transition cursor-pointer"
+            title="Edit prompt"
+            aria-label="Edit prompt"
           >
-            <Maximize2 size={13} />
+            <Edit3 size={13} />
           </button>
+        )}
 
-          {/* Copy Link */}
+        {/* More Options Menu (Variation, Regenerate, Share) */}
+        <div className="relative" ref={moreMenuRef}>
           <button
             type="button"
-            onClick={handleCopy}
+            onClick={() => setMoreMenuOpen((prev) => !prev)}
             className="flex items-center justify-center h-7 w-7 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
-            title="Copy image link"
-            aria-label="Copy image link"
+            title="More options"
+            aria-label="More options"
+            aria-expanded={moreMenuOpen}
           >
-            {copied ? <Check size={13} className="text-emerald-500" /> : <Copy size={13} />}
+            <MoreHorizontal size={13} />
           </button>
 
-          {/* Make Variation */}
-          {onMakeVariation && (
-            <button
-              type="button"
-              onClick={() => onMakeVariation(imageGeneration.id)}
-              className="flex items-center justify-center h-7 w-7 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 hover:text-cyan-600 dark:hover:text-cyan-400 transition cursor-pointer"
-              title="Create variation"
-              aria-label="Create variation"
-            >
-              <RefreshCw size={13} />
-            </button>
+          {moreMenuOpen && (
+            <div className="absolute left-0 bottom-full mb-1.5 z-popover min-w-[160px] rounded-xl border border-slate-200 dark:border-slate-700/80 bg-white dark:bg-[#131826] p-1 shadow-xl text-xs text-slate-700 dark:text-slate-200">
+              {onMakeVariation && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreMenuOpen(false);
+                    onMakeVariation(imageGeneration.id);
+                  }}
+                  className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 hover:bg-slate-100 dark:hover:bg-white/10 text-left transition cursor-pointer"
+                >
+                  <RefreshCw size={12} className="text-cyan-500" />
+                  <span>Generate variation</span>
+                </button>
+              )}
+              {onRegenerate && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreMenuOpen(false);
+                    onRegenerate(imageGeneration.prompt, imageGeneration.aspectRatio);
+                  }}
+                  className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 hover:bg-slate-100 dark:hover:bg-white/10 text-left transition cursor-pointer"
+                >
+                  <RotateCcw size={12} className="text-purple-500" />
+                  <span>Regenerate</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreMenuOpen(false);
+                  handleShare();
+                }}
+                className="w-full flex items-center gap-2 rounded-lg px-2.5 py-1.5 hover:bg-slate-100 dark:hover:bg-white/10 text-left transition cursor-pointer"
+              >
+                <Share2 size={12} className="text-slate-400" />
+                <span>Share</span>
+              </button>
+            </div>
           )}
-
-          {/* Regenerate */}
-          {onRegenerate && (
-            <button
-              type="button"
-              onClick={() => onRegenerate(imageGeneration.prompt, imageGeneration.aspectRatio)}
-              className="flex items-center justify-center h-7 w-7 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 hover:text-purple-600 dark:hover:text-purple-400 transition cursor-pointer"
-              title="Regenerate"
-              aria-label="Regenerate"
-            >
-              <RotateCcw size={13} />
-            </button>
-          )}
-
-          {/* Edit Prompt */}
-          {onEditPrompt && (
-            <button
-              type="button"
-              onClick={() => onEditPrompt(imageGeneration.prompt)}
-              className="flex items-center justify-center h-7 w-7 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 hover:text-purple-600 dark:hover:text-purple-400 transition cursor-pointer"
-              title="Edit prompt"
-              aria-label="Edit prompt"
-            >
-              <Edit3 size={13} />
-            </button>
-          )}
-
-          {/* Share */}
-          <button
-            type="button"
-            onClick={handleShare}
-            className="flex items-center justify-center h-7 w-7 rounded-lg hover:bg-slate-100 dark:hover:bg-white/10 hover:text-slate-900 dark:hover:text-white transition cursor-pointer"
-            title="Share"
-            aria-label="Share"
-          >
-            <Share2 size={13} />
-          </button>
         </div>
 
-        {/* Small Discreet Metadata */}
-        <div className="flex items-center gap-1.5 text-[10px] text-slate-400 dark:text-slate-500 font-mono">
-          <span>{imageGeneration.aspectRatio || "1:1"}</span>
-        </div>
+        {/* Compact Completion Timestamp & Actual Duration */}
+        {(imageGeneration.completedAt || imageGeneration.createdAt) && (() => {
+          const completedTime = formatMessageTime(imageGeneration.completedAt || imageGeneration.createdAt);
+          const durationLabel = formatDurationSeconds(imageGeneration.createdAt, imageGeneration.completedAt);
+          if (!completedTime && !durationLabel) return null;
+          return (
+            <span className="ml-2 text-[10px] text-slate-400 dark:text-slate-500 truncate">
+              {completedTime ? `Image generated · ${completedTime}` : ""}
+              {durationLabel ? `${completedTime ? " · " : ""}${durationLabel}` : ""}
+            </span>
+          );
+        })()}
       </div>
     </div>
 
-    {/* Enhanced Fullscreen / Lightbox Modal */}
-      <AnimatePresence>
-        {lightboxOpen &&
-          createPortal(
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              className="fixed inset-0 z-modal-backdrop z-drawer flex items-center justify-center bg-black/90 p-2 sm:p-4 md:p-6 backdrop-blur-md select-none"
-              onClick={() => setLightboxOpen(false)}
-            >
-              <div
-                className="relative z-modal z-viewer max-h-[96vh] max-w-[98vw] sm:max-w-[92vw] lg:max-w-5xl w-full overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-700/60 bg-[#0c101c] shadow-2xl flex flex-col items-center"
-                onClick={(e) => e.stopPropagation()}
+    {/* Enhanced Fullscreen / Lightbox Modal (Portal wraps AnimatePresence cleanly) */}
+      {typeof document !== "undefined" &&
+        createPortal(
+          <AnimatePresence>
+            {lightboxOpen && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 z-modal-backdrop z-drawer flex items-center justify-center bg-black/90 p-2 sm:p-4 md:p-6 backdrop-blur-md select-none"
+                onClick={() => setLightboxOpen(false)}
               >
+                <div
+                  className="relative z-modal z-viewer max-h-[96vh] max-w-[98vw] sm:max-w-[92vw] lg:max-w-5xl w-full overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-700/60 bg-[#0c101c] shadow-2xl flex flex-col items-center"
+                  onClick={(e) => e.stopPropagation()}
+                >
               {/* Lightbox Header Bar */}
               <div className="w-full flex items-center justify-between px-3 sm:px-4 py-2.5 sm:py-3 border-b border-slate-800/80 bg-[#101422]/90 backdrop-blur-sm z-10">
                 <div className="flex items-center gap-2 min-w-0">
@@ -723,10 +882,11 @@ export default function GeneratedImageViewer({
                 </span>
               </div>
             </div>
-          </motion.div>,
+          </motion.div>
+            )}
+          </AnimatePresence>,
           document.body
         )}
-      </AnimatePresence>
     </>
   );
 }

@@ -3,7 +3,7 @@ import {
   ArrowDown,
   Mic,
   Square,
-  Paperclip,
+  Plus,
   FileText,
   X,
   Laptop,
@@ -13,16 +13,17 @@ import {
   Globe,
   Sparkles,
   FolderOpen,
+  Palette,
+  SlidersHorizontal,
+  Check,
 } from "lucide-react";
-import { useRef, useEffect, useState, useMemo } from "react";
+import { useRef, useEffect, useState } from "react";
 import type React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { processUploadedFile, FILE_QUICK_ACTIONS } from "../utils/fileExtractor";
 import type { ProcessedFile } from "../utils/fileExtractor";
 import VoiceInputPanel from "./VoiceInputPanel";
 import ModeSelector from "./dropdown";
-import HourSelector from "./HourSelector";
-import ImageGenerationToggle from "./ImageGenerationToggle";
 import type { AspectRatioOption } from "./ImageGenerationToggle";
 
 interface ChatInputProps {
@@ -44,8 +45,8 @@ interface ChatInputProps {
   hasNewBelow?: boolean;
   onOpenStudio?: () => void;
   onOpenLibrary?: () => void;
+  isNewChat?: boolean;
 }
-
 
 const IMAGE_STYLE_PRESETS = [
   { label: "Photorealistic", promptSuffix: "photorealistic, 8k resolution, ultra-detailed, cinematic lighting" },
@@ -54,6 +55,14 @@ const IMAGE_STYLE_PRESETS = [
   { label: "Cyberpunk", promptSuffix: "cyberpunk, neon glow, futuristic city, atmospheric fog" },
   { label: "Minimalist Vector", promptSuffix: "clean minimalist vector art, flat design, elegant modern graphic" },
   { label: "Fantasy Art", promptSuffix: "epic fantasy digital painting, intricate detail, magical atmosphere" },
+];
+
+const ASPECT_RATIO_OPTIONS: { value: AspectRatioOption; label: string }[] = [
+  { value: "1:1", label: "1:1 Square" },
+  { value: "16:9", label: "16:9 Wide" },
+  { value: "9:16", label: "9:16 Portrait" },
+  { value: "4:3", label: "4:3 Classic" },
+  { value: "3:2", label: "3:2 Photo" },
 ];
 
 export default function ChatInput({
@@ -75,16 +84,18 @@ export default function ChatInput({
   hasNewBelow = false,
   onOpenStudio,
   onOpenLibrary,
+  isNewChat = false,
 }: ChatInputProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
-  const attachmentMenuRef = useRef<HTMLDivElement>(null);
+  const plusMenuRef = useRef<HTMLDivElement>(null);
+  const imageOptionsRef = useRef<HTMLDivElement>(null);
 
   const [attachedFiles, setAttachedFiles] = useState<ProcessedFile[]>([]);
-  const [uploadMenuOpen, setUploadMenuOpen] = useState(false);
+  const [plusMenuOpen, setPlusMenuOpen] = useState(false);
+  const [imageOptionsOpen, setImageOptionsOpen] = useState(false);
   const [fileWarning, setFileWarning] = useState<string | null>(null);
   const [isProcessingFiles, setIsProcessingFiles] = useState(false);
   const [voicePanelOpen, setVoicePanelOpen] = useState(false);
-  const [selectedHour, setSelectedHour] = useState<string | null>(null);
   const [imageMode, setImageMode] = useState(mode === "image");
   const [imageAspectRatio, setImageAspectRatio] = useState<AspectRatioOption>("1:1");
 
@@ -109,14 +120,6 @@ export default function ChatInput({
     }
   }, [externalPromptToEdit, onClearExternalPrompt, setInput]);
 
-  const userTimezone = useMemo(() => {
-    try {
-      return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
-    } catch {
-      return "UTC";
-    }
-  }, []);
-
   // Resize textarea dynamically with max-height internal scroll & cursor preservation
   useEffect(() => {
     if (!textareaRef.current) return;
@@ -126,7 +129,7 @@ export default function ChatInput({
     textareaRef.current.style.height = "auto";
     const scrollHeight = textareaRef.current.scrollHeight;
     const maxHeight = 190;
-    const minHeight = 40;
+    const minHeight = 44;
     const newHeight = Math.min(Math.max(scrollHeight, minHeight), maxHeight);
 
     textareaRef.current.style.height = `${newHeight}px`;
@@ -137,26 +140,81 @@ export default function ChatInput({
     }
   }, [input]);
 
-  // Close upload menu on outside click
+  // Close popups on outside click or Escape key
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (
-        attachmentMenuRef.current &&
-        !attachmentMenuRef.current.contains(e.target as Node)
-      ) {
-        setUploadMenuOpen(false);
+      if (plusMenuRef.current && !plusMenuRef.current.contains(e.target as Node)) {
+        setPlusMenuOpen(false);
+      }
+      if (imageOptionsRef.current && !imageOptionsRef.current.contains(e.target as Node)) {
+        setImageOptionsOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setPlusMenuOpen(false);
+        setImageOptionsOpen(false);
       }
     };
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleKeyDown);
+    };
   }, []);
+
+  // Smart autofocus when a new chat opens (only if no dialog/modal is active)
+  useEffect(() => {
+    if (!isNewChat || interactionLocked) return;
+    if (typeof document === "undefined") return;
+    const hasOpenDialog = Boolean(document.querySelector('[role="dialog"], [aria-modal="true"]'));
+    if (!hasOpenDialog) {
+      textareaRef.current?.focus();
+    }
+  }, [isNewChat, interactionLocked]);
+
+  // Smart global typing capture: typing while main chat is active focuses the composer safely
+  useEffect(() => {
+    const handleGlobalTyping = (e: KeyboardEvent) => {
+      if (interactionLocked || plusMenuOpen || imageOptionsOpen || voicePanelOpen) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key.length !== 1) return; // Ignore Enter, Shift, Escape, Arrows, Tab, etc.
+
+      const active = document.activeElement as HTMLElement | null;
+      if (active) {
+        const tag = active.tagName;
+        if (
+          tag === "INPUT" ||
+          tag === "TEXTAREA" ||
+          tag === "SELECT" ||
+          tag === "BUTTON" ||
+          tag === "A" ||
+          active.isContentEditable ||
+          active.closest('[role="dialog"], [aria-modal="true"], [role="listbox"], [role="menu"]')
+        ) {
+          return;
+        }
+      }
+
+      if (document.querySelector('[role="dialog"], [aria-modal="true"]')) {
+        return;
+      }
+
+      if (textareaRef.current && document.activeElement !== textareaRef.current) {
+        textareaRef.current.focus();
+      }
+    };
+
+    window.addEventListener("keydown", handleGlobalTyping);
+    return () => window.removeEventListener("keydown", handleGlobalTyping);
+  }, [interactionLocked, plusMenuOpen, imageOptionsOpen, voicePanelOpen]);
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files.length > 0) {
       setIsProcessingFiles(true);
       const filesArray = Array.from(e.target.files);
 
-      // Check duplicates
       const uniqueFiles: File[] = [];
       let duplicateCount = 0;
       for (const file of filesArray) {
@@ -182,8 +240,7 @@ export default function ChatInput({
       const errors = processed.filter((f) => f.status === "error");
       if (errors.length > 0) {
         setFileWarning(
-          errors[0].errorMessage ||
-          "One or more files could not be processed."
+          errors[0].errorMessage || "One or more files could not be processed."
         );
         setTimeout(() => setFileWarning(null), 5000);
       }
@@ -194,7 +251,7 @@ export default function ChatInput({
       }
 
       setIsProcessingFiles(false);
-      setUploadMenuOpen(false);
+      setPlusMenuOpen(false);
       e.target.value = "";
     }
   };
@@ -204,7 +261,6 @@ export default function ChatInput({
   };
 
   const handleSubmit = (customText?: string) => {
-    // Prevent duplicate submissions and concurrent requests
     if (loading || interactionLocked) return;
 
     const textToSend = typeof customText === "string" ? customText : input;
@@ -219,20 +275,20 @@ export default function ChatInput({
       setAttachedFiles([]);
       setInput("");
       setImageMode(false);
+      setImageOptionsOpen(false);
       if (textareaRef.current) {
-        textareaRef.current.style.height = "40px";
+        textareaRef.current.style.height = "44px";
         textareaRef.current.style.overflowY = "hidden";
       }
       return;
     }
 
-    onSend(textToSend, attachedFiles, selectedHour, userTimezone);
+    onSend(textToSend, attachedFiles);
     setAttachedFiles([]);
     setInput("");
-    setSelectedHour(null);
 
     if (textareaRef.current) {
-      textareaRef.current.style.height = "40px";
+      textareaRef.current.style.height = "44px";
       textareaRef.current.style.overflowY = "hidden";
     }
   };
@@ -246,34 +302,13 @@ export default function ChatInput({
     }
   };
 
+  const canSubmit = !interactionLocked && (Boolean(input.trim()) || attachedFiles.length > 0);
+
   return (
     <div className="sticky bottom-0 z-composer w-full px-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-1 sm:px-6 sm:pb-3 pointer-events-none">
       <div className="mx-auto max-w-3xl xl:max-w-4xl pointer-events-auto relative">
-        {/* Floating Action Controls Docked Dynamically Above Composer Card */}
-        <div className="absolute -top-11 left-0 right-0 flex items-center justify-between px-1 pointer-events-none z-floating-button">
-          {/* Centered Stop Generation Button */}
-          <div className="flex-1 flex justify-start pointer-events-auto">
-            <AnimatePresence>
-              {loading && (
-                <motion.button
-                  type="button"
-                  initial={{ opacity: 0, y: 8, scale: 0.95 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 8, scale: 0.95 }}
-                  transition={{ duration: 0.15 }}
-                  onClick={onStop}
-                  className="flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-white/95 px-3 py-1.5 text-xs font-semibold text-slate-700 shadow-md backdrop-blur-md transition hover:bg-slate-50 hover:border-red-400 dark:border-slate-800/90 dark:bg-[#12151e]/95 dark:text-slate-200 dark:hover:bg-[#161a26] cursor-pointer select-none"
-                  aria-label="Stop generation"
-                >
-                  <span className="h-1.5 w-1.5 rounded-full bg-red-500 animate-pulse" />
-                  <Square size={10} className="fill-current text-slate-500 dark:text-slate-400" />
-                  <span>Stop generation</span>
-                </motion.button>
-              )}
-            </AnimatePresence>
-          </div>
-
-          {/* Right-aligned Jump to Latest Messages Button */}
+        {/* Floating Jump to Latest Messages Button (No standalone Stop Generation button) */}
+        <div className="absolute -top-11 right-0 flex items-center justify-end px-1 pointer-events-none z-floating-button">
           <div className="pointer-events-auto">
             <AnimatePresence>
               {showScrollDown && (
@@ -299,7 +334,7 @@ export default function ChatInput({
           </div>
         </div>
 
-        {/* Professional Voice Input Panel with Visualizer & Review */}
+        {/* Voice Input Panel */}
         <VoiceInputPanel
           isOpen={voicePanelOpen}
           onClose={() => setVoicePanelOpen(false)}
@@ -312,10 +347,9 @@ export default function ChatInput({
               setVoicePanelOpen(false);
               return;
             }
-            onSend(transcript, attachedFiles, selectedHour, userTimezone);
+            onSend(transcript, attachedFiles);
             setAttachedFiles([]);
             setInput("");
-            setSelectedHour(null);
             setVoicePanelOpen(false);
           }}
           onInsert={(transcript) => {
@@ -324,101 +358,23 @@ export default function ChatInput({
           }}
         />
 
-        {/* Floating Composer Container Form */}
+        {/* Hidden File Inputs (always mounted) */}
+        <input type="file" id="file-upload-doc" className="hidden" onChange={handleFileChange} multiple />
+        <input type="file" id="file-upload-image" accept="image/*" className="hidden" onChange={handleFileChange} multiple />
+        <input type="file" id="file-upload-code" accept=".js,.ts,.tsx,.jsx,.py,.html,.css,.json,.md,.sql,.sh,.c,.cpp" className="hidden" onChange={handleFileChange} multiple />
+        <input type="file" id="file-upload-camera" accept="image/*" capture="environment" className="hidden" onChange={handleFileChange} />
+
+        {/* Clean, ChatGPT-Inspired Composer Container */}
         <form
           onSubmit={(e) => {
             e.preventDefault();
             handleSubmit();
           }}
-          className="relative rounded-2xl border border-slate-200/90 bg-white/95 shadow-[0_8px_30px_rgb(0,0,0,0.06)] backdrop-blur-md transition-all focus-within:border-cyan-500/60 focus-within:ring-1 focus-within:ring-cyan-500/20 dark:border-slate-800/90 dark:bg-[#11141d]/95 dark:shadow-[0_12px_40px_rgba(0,0,0,0.4)]"
+          className="relative rounded-3xl border border-slate-200/90 bg-white/95 shadow-[0_6px_28px_rgb(0,0,0,0.06)] backdrop-blur-md transition-all focus-within:border-cyan-500/60 focus-within:ring-1 focus-within:ring-cyan-500/20 dark:border-slate-800/90 dark:bg-[#131722]/95 dark:shadow-[0_10px_36px_rgba(0,0,0,0.45)]"
         >
-          {/* Active AI Image Mode Indicator Pill */}
-          {imageMode && (
-            <div className="flex flex-col border-b border-purple-500/20 bg-purple-500/10 px-3.5 py-1.5 text-xs text-purple-600 dark:text-purple-300">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5">
-                  <Sparkles size={12} className="animate-pulse text-purple-500 shrink-0" />
-                  <span className="font-semibold tracking-wider text-[11px]">
-                    AI IMAGE GENERATION MODE ({imageAspectRatio})
-                  </span>
-                  <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400 hidden sm:inline ml-1">
-                    — Describe the visual scene in detail
-                  </span>
-                </div>
-                <div className="flex items-center gap-2 shrink-0 ml-2">
-                  {onOpenStudio && (
-                    <button
-                      type="button"
-                      onClick={onOpenStudio}
-                      className="flex items-center gap-1 text-[11px] font-medium text-purple-600 dark:text-purple-300 hover:text-purple-700 dark:hover:text-purple-100 px-2 py-0.5 rounded-md bg-purple-500/15 border border-purple-500/30 cursor-pointer"
-                      title="Open full AI Image Studio with Standard and Classic modes"
-                    >
-                      <Sparkles size={11} />
-                      <span>Studio</span>
-                    </button>
-                  )}
-                  {onOpenLibrary && (
-                    <button
-                      type="button"
-                      onClick={onOpenLibrary}
-                      className="flex items-center gap-1 text-[11px] font-medium text-cyan-600 dark:text-cyan-300 hover:text-cyan-700 dark:hover:text-cyan-100 px-2 py-0.5 rounded-md bg-cyan-500/15 border border-cyan-500/30 cursor-pointer"
-                      title="Open Image Library & History"
-                    >
-                      <FolderOpen size={11} />
-                      <span>Library</span>
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setImageMode(false);
-                      if (mode === "image") setMode?.("auto");
-                    }}
-                    className="text-purple-500 hover:text-purple-700 dark:hover:text-purple-200 text-[10px] font-medium underline cursor-pointer"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              </div>
-
-              {/* Style Presets Chips */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pt-1.5 pb-0.5 text-[10px] [scrollbar-width:none]">
-                <span className="text-slate-400 shrink-0 font-medium">Style:</span>
-                {IMAGE_STYLE_PRESETS.map((preset) => (
-                  <button
-                    key={preset.label}
-                    type="button"
-                    onClick={() => {
-                      if (!input.trim()) {
-                        setInput(preset.promptSuffix);
-                      } else if (!input.toLowerCase().includes(preset.label.toLowerCase())) {
-                        setInput(`${input.trim()}, ${preset.promptSuffix}`);
-                      }
-                      textareaRef.current?.focus();
-                    }}
-                    className="rounded-lg border border-purple-500/20 bg-white/70 px-2 py-0.5 text-purple-700 hover:border-purple-500 hover:bg-purple-100/60 dark:border-purple-500/30 dark:bg-[#181c2b] dark:text-purple-300 dark:hover:bg-purple-900/40 shrink-0 transition cursor-pointer"
-                  >
-                    {preset.label}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* Active Web Search Indicator Pill */}
-          {webSearchEnabled && (
-            <div className="flex items-center gap-1.5 border-b border-cyan-500/20 bg-cyan-500/10 px-3.5 py-1 text-[11px] font-semibold tracking-wider text-cyan-600 dark:text-cyan-400">
-              <Globe size={12} className="animate-spin [animation-duration:8s]" />
-              <span>WEB SEARCH ON</span>
-              <span className="text-[10px] font-normal text-slate-500 dark:text-slate-400 ml-1">
-                — ZyroChat will cite live external sources
-              </span>
-            </div>
-          )}
-
           {/* File Processing Indicator */}
           {isProcessingFiles && (
-            <div className="flex items-center gap-2 border-b border-cyan-500/20 bg-cyan-500/10 px-3.5 py-1.5 text-xs text-cyan-600 dark:text-cyan-400">
+            <div className="flex items-center gap-2 border-b border-cyan-500/20 bg-cyan-500/10 px-4 py-1.5 text-xs text-cyan-600 dark:text-cyan-400 rounded-t-3xl">
               <span className="h-2 w-2 rounded-full bg-cyan-400 animate-ping" />
               <span>Processing and extracting file contents...</span>
             </div>
@@ -426,12 +382,12 @@ export default function ChatInput({
 
           {/* File Warning Banner */}
           {fileWarning && (
-            <div className="flex items-center justify-between border-b border-amber-500/30 bg-amber-500/10 px-3.5 py-1.5 text-xs text-amber-600 dark:text-amber-400">
+            <div className="flex items-center justify-between border-b border-amber-500/30 bg-amber-500/10 px-4 py-1.5 text-xs text-amber-600 dark:text-amber-400 rounded-t-3xl">
               <span>{fileWarning}</span>
               <button
                 type="button"
                 onClick={() => setFileWarning(null)}
-                className="text-amber-500 hover:text-amber-700 ml-2"
+                className="text-amber-500 hover:text-amber-700 ml-2 cursor-pointer"
               >
                 <X size={13} />
               </button>
@@ -440,7 +396,7 @@ export default function ChatInput({
 
           {/* File attachment preview chips */}
           {attachedFiles.length > 0 && (
-            <div className="border-b border-slate-100 p-2.5 dark:border-slate-800/80 space-y-2">
+            <div className="border-b border-slate-100 px-4 py-2.5 dark:border-slate-800/80 space-y-2">
               <div className="flex flex-wrap gap-2">
                 {attachedFiles.map((file, i) => (
                   <div
@@ -470,7 +426,7 @@ export default function ChatInput({
               </div>
 
               {/* Quick Prompt Pills for Files */}
-              <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-[11px]">
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 text-[11px] [scrollbar-width:none]">
                 <Sparkles size={12} className="text-amber-500 shrink-0" />
                 <span className="text-slate-400 shrink-0">Ask:</span>
                 {FILE_QUICK_ACTIONS.map((action, idx) => (
@@ -487,207 +443,374 @@ export default function ChatInput({
             </div>
           )}
 
-          {/* Main Typing Area */}
-          <div className="px-3.5 pt-3 pb-2">
+          {/* Spacious Main Typing Area */}
+          <div className="px-4 pt-3.5 pb-1.5">
             <textarea
               ref={textareaRef}
               value={input}
-              onChange={(e) => {
-                setInput(e.target.value);
-              }}
+              onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleKeyDown}
               placeholder={
                 imageMode
                   ? "Describe the image you want to create..."
-                  : "Ask anything, analyze files, or search the web..."
+                  : "Message ZyroChat..."
               }
               disabled={interactionLocked}
               rows={1}
-              className="w-full resize-none bg-transparent text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 outline-none leading-relaxed dark:text-slate-100 dark:placeholder:text-slate-500 [scrollbar-width:thin] [scrollbar-color:rgba(156,163,175,0.4)_transparent]"
+              className="w-full resize-none bg-transparent text-sm text-slate-900 placeholder:text-slate-400 outline-none leading-relaxed dark:text-slate-100 dark:placeholder:text-slate-500 [scrollbar-width:thin] [scrollbar-color:rgba(156,163,175,0.4)_transparent]"
             />
           </div>
 
-          {/* Controls row */}
-          <div className="flex items-center justify-between px-3 pb-2.5 flex-wrap gap-2">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              {/* Optional integrated AI Mode Selector */}
-              {mode && setMode && (
-                <ModeSelector mode={mode} setMode={setMode} dropDirection="up" align="left" />
-              )}
-
-              {/* AI Image Generation Mode Toggle */}
-              {onSendImage && (
-                <ImageGenerationToggle
-                  active={imageMode}
-                  onToggle={() => setImageMode(!imageMode)}
-                  aspectRatio={imageAspectRatio}
-                  onAspectRatioChange={setImageAspectRatio}
-                  disabled={interactionLocked}
-                />
-              )}
-
-              {/* Target / Scheduled Hour Selector */}
-              <HourSelector
-                selectedHour={selectedHour}
-                onChange={setSelectedHour}
-                timezone={userTimezone}
-                dropDirection="up"
-                disabled={interactionLocked}
-              />
-
-              {/* Web Search Toggle Button */}
-              {setWebSearchEnabled && (
+          {/* Minimal Bottom Toolbar: (+) Button & Active Mode Pills on Left | Voice & Theme Send Button on Right */}
+          <div className="flex items-center justify-between px-3 pb-2.5 pt-1 gap-2">
+            <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+              {/* Plus (+) Button & Organized Tools Popup */}
+              <div className="relative" ref={plusMenuRef}>
                 <button
                   type="button"
-                  onClick={() => setWebSearchEnabled(!webSearchEnabled)}
-                  className={`flex items-center gap-1.5 rounded-xl border px-2.5 py-1 text-xs font-medium transition-all cursor-pointer ${webSearchEnabled
-                    ? "border-cyan-500 bg-cyan-500/10 text-cyan-600 dark:text-cyan-300 shadow-[0_0_12px_rgba(6,182,212,0.25)]"
-                    : "border-slate-200/80 bg-slate-50 text-slate-500 hover:border-slate-300 hover:text-slate-700 dark:border-slate-800 dark:bg-[#151924] dark:text-slate-400 dark:hover:border-slate-700 dark:hover:text-slate-200"
-                    }`}
-                  title={
-                    webSearchEnabled
-                      ? "Web search is active"
-                      : "Enable real-time Web Search"
-                  }
-                >
-                  <Globe
-                    size={13}
-                    className={
-                      webSearchEnabled
-                        ? "text-cyan-500 animate-spin [animation-duration:10s]"
-                        : ""
-                    }
-                  />
-                  <span>Search</span>
-                </button>
-              )}
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              {/* Attachment Button & Popup */}
-              <div className="relative" ref={attachmentMenuRef}>
-                <input
-                  type="file"
-                  id="file-upload-doc"
-                  className="hidden"
-                  onChange={handleFileChange}
-                  multiple
-                />
-                <input
-                  type="file"
-                  id="file-upload-image"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={handleFileChange}
-                  multiple
-                />
-                <input
-                  type="file"
-                  id="file-upload-code"
-                  accept=".js,.ts,.tsx,.jsx,.py,.html,.css,.json,.md,.sql,.sh,.c,.cpp"
-                  className="hidden"
-                  onChange={handleFileChange}
-                  multiple
-                />
-                <input
-                  type="file"
-                  id="file-upload-camera"
-                  accept="image/*"
-                  capture="environment"
-                  className="hidden"
-                  onChange={handleFileChange}
-                />
-
-                <button
-                  type="button"
-                  onClick={() =>
-                    !interactionLocked && setUploadMenuOpen(!uploadMenuOpen)
-                  }
+                  onClick={() => !interactionLocked && setPlusMenuOpen((prev) => !prev)}
                   disabled={interactionLocked}
-                  className={`flex h-8 w-8 items-center justify-center rounded-xl border transition-colors cursor-pointer ${uploadMenuOpen
-                    ? "border-cyan-500/50 bg-cyan-500/10 text-cyan-600 dark:text-cyan-400"
-                    : "border-slate-200/80 bg-slate-50 text-slate-500 hover:border-slate-300 hover:text-slate-700 dark:border-slate-800 dark:bg-[#151924] dark:text-slate-400 dark:hover:border-slate-700 dark:hover:text-slate-200"
-                    }`}
-                  title="Attach files or code"
-                  aria-label="Attach files"
+                  className={`flex h-8 w-8 items-center justify-center rounded-full border transition-colors cursor-pointer ${
+                    plusMenuOpen
+                      ? "border-cyan-500/50 bg-cyan-500/10 text-cyan-600 dark:text-cyan-400"
+                      : "border-slate-200/80 bg-slate-50 text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:border-slate-700/80 dark:bg-white/[0.05] dark:text-slate-300 dark:hover:bg-white/[0.1] dark:hover:text-white"
+                  }`}
+                  title="Add files & AI tools"
+                  aria-label="Open tools menu"
+                  aria-expanded={plusMenuOpen}
                 >
-                  <Paperclip size={15} />
+                  <Plus size={16} className={`transition-transform duration-150 ${plusMenuOpen ? "rotate-45" : ""}`} />
                 </button>
 
                 <AnimatePresence>
-                  {uploadMenuOpen && (
+                  {plusMenuOpen && (
                     <motion.div
-                      initial={{ opacity: 0, scale: 0.95, y: 6 }}
+                      initial={{ opacity: 0, scale: 0.96, y: 6 }}
                       animate={{ opacity: 1, scale: 1, y: 0 }}
-                      exit={{ opacity: 0, scale: 0.95, y: 6 }}
+                      exit={{ opacity: 0, scale: 0.96, y: 6 }}
                       transition={{ duration: 0.12 }}
-                      className="absolute bottom-full right-0 z-dropdown mb-2 w-48 max-w-[calc(100vw-24px)] rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl backdrop-blur-md dark:border-slate-800 dark:bg-[#12151e]"
+                      className="absolute bottom-full left-0 z-dropdown mb-2 w-64 max-w-[calc(100vw-24px)] max-h-[65vh] overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl backdrop-blur-md dark:border-slate-800 dark:bg-[#141824] space-y-2"
                     >
-                      <button
-                        type="button"
-                        onClick={() => {
-                          document.getElementById("file-upload-doc")?.click();
-                        }}
-                        className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-[#171b26] cursor-pointer"
-                      >
-                        <Laptop size={14} className="text-slate-400" />
-                        <span>Upload document</span>
-                      </button>
+                      {/* Group 1: Attachments */}
+                      <div>
+                        <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                          Attachments
+                        </p>
+                        <div className="space-y-0.5">
+                          <button
+                            type="button"
+                            onClick={() => document.getElementById("file-upload-doc")?.click()}
+                            className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06] cursor-pointer"
+                          >
+                            <Laptop size={14} className="text-slate-400" />
+                            <span>Upload files</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => document.getElementById("file-upload-image")?.click()}
+                            className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06] cursor-pointer"
+                          >
+                            <ImageIcon size={14} className="text-slate-400" />
+                            <span>Upload images</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => document.getElementById("file-upload-code")?.click()}
+                            className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06] cursor-pointer"
+                          >
+                            <Code2 size={14} className="text-slate-400" />
+                            <span>Attach code / documents</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => document.getElementById("file-upload-camera")?.click()}
+                            className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06] cursor-pointer"
+                          >
+                            <Camera size={14} className="text-slate-400" />
+                            <span>Take photo</span>
+                          </button>
+                        </div>
+                      </div>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          document.getElementById("file-upload-image")?.click();
-                        }}
-                        className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-[#171b26] cursor-pointer"
-                      >
-                        <ImageIcon size={14} className="text-slate-400" />
-                        <span>Upload image</span>
-                      </button>
+                      <hr className="border-slate-100 dark:border-slate-800/80" />
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          document.getElementById("file-upload-code")?.click();
-                        }}
-                        className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-[#171b26] cursor-pointer"
-                      >
-                        <Code2 size={14} className="text-slate-400" />
-                        <span>Attach code file</span>
-                      </button>
+                      {/* Group 2: AI Tools */}
+                      <div>
+                        <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                          AI Tools
+                        </p>
+                        <div className="space-y-0.5">
+                          {onSendImage && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const next = !imageMode;
+                                setImageMode(next);
+                                if (next) {
+                                  setMode?.("image");
+                                } else if (mode === "image") {
+                                  setMode?.("auto");
+                                }
+                                setPlusMenuOpen(false);
+                                textareaRef.current?.focus();
+                              }}
+                              className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-xs font-medium transition cursor-pointer ${
+                                imageMode
+                                  ? "bg-purple-500/10 text-purple-600 dark:text-purple-300"
+                                  : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06]"
+                              }`}
+                            >
+                              <span className="flex items-center gap-2.5">
+                                <Palette size={14} className="text-purple-500" />
+                                <span>Image Generation</span>
+                              </span>
+                              {imageMode && <Check size={13} />}
+                            </button>
+                          )}
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          document.getElementById("file-upload-camera")?.click();
-                        }}
-                        className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-2 text-left text-xs font-medium text-slate-700 hover:bg-slate-50 dark:text-slate-300 dark:hover:bg-[#171b26] cursor-pointer"
-                      >
-                        <Camera size={14} className="text-slate-400" />
-                        <span>Take photo</span>
-                      </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              window.dispatchEvent(new CustomEvent("zyrochat:open-research"));
+                              setPlusMenuOpen(false);
+                            }}
+                            className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06] cursor-pointer"
+                          >
+                            <Sparkles size={14} className="text-cyan-500" />
+                            <span>Deep Research</span>
+                          </button>
+
+                          {setWebSearchEnabled && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setWebSearchEnabled(!webSearchEnabled);
+                                setPlusMenuOpen(false);
+                              }}
+                              className={`flex w-full items-center justify-between rounded-xl px-2.5 py-1.5 text-left text-xs font-medium transition cursor-pointer ${
+                                webSearchEnabled
+                                  ? "bg-cyan-500/10 text-cyan-600 dark:text-cyan-300"
+                                  : "text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06]"
+                              }`}
+                            >
+                              <span className="flex items-center gap-2.5">
+                                <Globe size={14} className="text-cyan-500" />
+                                <span>Web Search</span>
+                              </span>
+                              {webSearchEnabled && <Check size={13} />}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      <hr className="border-slate-100 dark:border-slate-800/80" />
+
+                      {/* Group 3: Additional Features */}
+                      {(onOpenStudio || onOpenLibrary) && (
+                        <div>
+                          <p className="px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
+                            Additional Features
+                          </p>
+                          <div className="space-y-0.5">
+                            {onOpenStudio && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPlusMenuOpen(false);
+                                  onOpenStudio();
+                                }}
+                                className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06] cursor-pointer"
+                              >
+                                <Sparkles size={14} className="text-purple-400" />
+                                <span>AI Image Studio</span>
+                              </button>
+                            )}
+
+                            {onOpenLibrary && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setPlusMenuOpen(false);
+                                  onOpenLibrary();
+                                }}
+                                className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06] cursor-pointer"
+                              >
+                                <FolderOpen size={14} className="text-cyan-400" />
+                                <span>Image Gallery</span>
+                              </button>
+                            )}
+                          </div>
+                        </div>
+                      )}
                     </motion.div>
                   )}
                 </AnimatePresence>
               </div>
 
-              {/* Voice Input Button */}
+              {/* Portaled Auto / Mode Selector */}
+              {mode && setMode && (
+                <ModeSelector mode={mode} setMode={setMode} dropDirection="up" align="left" />
+              )}
+
+              {/* Compact Selected-Mode Indicators (Only shown when active) */}
+              {imageMode && (
+                <div className="relative flex items-center gap-1" ref={imageOptionsRef}>
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-purple-500/30 bg-purple-500/10 px-2.5 py-1 text-[11px] font-medium text-purple-600 dark:text-purple-300">
+                    <Palette size={12} />
+                    <span>Image ({imageAspectRatio})</span>
+                    <button
+                      type="button"
+                      onClick={() => setImageOptionsOpen((prev) => !prev)}
+                      className="ml-0.5 rounded-full p-0.5 hover:bg-purple-500/20 transition cursor-pointer"
+                      title="Image style & studio options"
+                      aria-label="Image options"
+                    >
+                      <SlidersHorizontal size={11} />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setImageMode(false);
+                        setImageOptionsOpen(false);
+                        if (mode === "image") setMode?.("auto");
+                      }}
+                      className="rounded-full p-0.5 hover:bg-purple-500/20 transition cursor-pointer"
+                      title="Exit Image mode"
+                      aria-label="Exit Image mode"
+                    >
+                      <X size={11} />
+                    </button>
+                  </span>
+
+                  {/* Compact Expandable Image Settings Popup */}
+                  <AnimatePresence>
+                    {imageOptionsOpen && (
+                      <motion.div
+                        initial={{ opacity: 0, scale: 0.96, y: 6 }}
+                        animate={{ opacity: 1, scale: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.96, y: 6 }}
+                        transition={{ duration: 0.12 }}
+                        className="absolute bottom-full left-0 z-dropdown mb-2 w-72 max-w-[calc(100vw-24px)] rounded-2xl border border-slate-200 bg-white p-3 shadow-2xl dark:border-slate-800 dark:bg-[#141824] space-y-2.5"
+                      >
+                        <div className="space-y-1">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                            Aspect Ratio
+                          </span>
+                          <div className="flex flex-wrap gap-1">
+                            {ASPECT_RATIO_OPTIONS.map((opt) => (
+                              <button
+                                key={opt.value}
+                                type="button"
+                                onClick={() => setImageAspectRatio(opt.value)}
+                                className={`rounded-lg border px-2 py-1 text-[11px] font-medium transition cursor-pointer ${
+                                  imageAspectRatio === opt.value
+                                    ? "border-purple-500 bg-purple-500/15 text-purple-600 dark:text-purple-300"
+                                    : "border-slate-200 dark:border-slate-700/80 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-white/5"
+                                }`}
+                              >
+                                {opt.value}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        <div className="space-y-1">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
+                            Style Presets
+                          </span>
+                          <div className="flex flex-wrap gap-1">
+                            {IMAGE_STYLE_PRESETS.map((preset) => (
+                              <button
+                                key={preset.label}
+                                type="button"
+                                onClick={() => {
+                                  if (!input.trim()) {
+                                    setInput(preset.promptSuffix);
+                                  } else if (!input.toLowerCase().includes(preset.label.toLowerCase())) {
+                                    setInput(`${input.trim()}, ${preset.promptSuffix}`);
+                                  }
+                                  setImageOptionsOpen(false);
+                                  textareaRef.current?.focus();
+                                }}
+                                className="rounded-lg border border-purple-500/20 bg-purple-500/5 px-2 py-0.5 text-[10px] text-purple-700 dark:text-purple-300 hover:bg-purple-500/15 transition cursor-pointer"
+                              >
+                                {preset.label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {(onOpenStudio || onOpenLibrary) && (
+                          <div className="flex items-center gap-1.5 pt-1 border-t border-slate-100 dark:border-slate-800">
+                            {onOpenStudio && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setImageOptionsOpen(false);
+                                  onOpenStudio();
+                                }}
+                                className="flex-1 flex items-center justify-center gap-1 rounded-xl border border-purple-500/30 bg-purple-500/10 py-1.5 text-[11px] font-medium text-purple-600 dark:text-purple-300 hover:bg-purple-500/20 cursor-pointer"
+                              >
+                                <Sparkles size={11} />
+                                <span>Studio</span>
+                              </button>
+                            )}
+                            {onOpenLibrary && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setImageOptionsOpen(false);
+                                  onOpenLibrary();
+                                }}
+                                className="flex-1 flex items-center justify-center gap-1 rounded-xl border border-cyan-500/30 bg-cyan-500/10 py-1.5 text-[11px] font-medium text-cyan-600 dark:text-cyan-300 hover:bg-cyan-500/20 cursor-pointer"
+                              >
+                                <FolderOpen size={11} />
+                                <span>Library</span>
+                              </button>
+                            )}
+                          </div>
+                        )}
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </div>
+              )}
+
+              {webSearchEnabled && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-medium text-cyan-600 dark:text-cyan-300">
+                  <Globe size={11} />
+                  <span>Search</span>
+                  {setWebSearchEnabled && (
+                    <button
+                      type="button"
+                      onClick={() => setWebSearchEnabled(false)}
+                      className="ml-0.5 rounded-full p-0.5 hover:bg-cyan-500/20 cursor-pointer"
+                      aria-label="Disable web search"
+                    >
+                      <X size={10} />
+                    </button>
+                  )}
+                </span>
+              )}
+            </div>
+
+            {/* Right-aligned Voice & Theme-Matching Circular Send Button */}
+            <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => setVoicePanelOpen(true)}
                 disabled={interactionLocked}
-                className={`flex h-8 w-8 items-center justify-center rounded-xl border transition-all cursor-pointer ${
+                className={`flex h-8 w-8 items-center justify-center rounded-full border transition-all cursor-pointer ${
                   voicePanelOpen
-                    ? "border-red-500 bg-red-500/10 text-red-500"
-                    : "border-slate-200/80 bg-slate-50 text-slate-500 hover:border-slate-300 hover:text-slate-700 dark:border-slate-800 dark:bg-[#151924] dark:text-slate-400 dark:hover:border-slate-700 dark:hover:text-slate-200"
+                    ? "border-cyan-500 bg-cyan-500/15 text-cyan-600 dark:text-cyan-400"
+                    : "border-transparent text-slate-500 hover:bg-slate-100 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-white"
                 }`}
                 title="Voice input"
                 aria-label="Voice input"
               >
-                <Mic size={15} />
+                <Mic size={16} />
               </button>
 
-              {/* Send / Stop Action Button */}
               <button
                 type={loading ? "button" : "submit"}
                 onClick={() => {
@@ -695,18 +818,13 @@ export default function ChatInput({
                     onStop?.();
                   }
                 }}
-                disabled={
+                disabled={loading ? false : !canSubmit}
+                className={`flex h-8 w-8 items-center justify-center rounded-full transition-all duration-200 active:scale-95 cursor-pointer ${
                   loading
-                    ? false
-                    : interactionLocked ||
-                      (!input.trim() && attachedFiles.length === 0)
-                }
-                className={`flex h-8 w-8 items-center justify-center rounded-xl transition-all duration-200 active:scale-95 cursor-pointer ${
-                  loading
-                    ? "bg-red-500 text-white shadow-md shadow-red-500/30 hover:bg-red-600 animate-pulse"
+                    ? "bg-slate-800 text-white hover:bg-slate-700 dark:bg-slate-200 dark:text-slate-900 dark:hover:bg-white shadow-sm"
                     : imageMode
-                    ? "bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-md shadow-purple-500/25 hover:from-purple-500 hover:to-indigo-500 disabled:opacity-40 disabled:cursor-not-allowed"
-                    : "bg-gradient-to-r from-cyan-500 to-blue-600 text-white shadow-md shadow-cyan-500/25 hover:from-cyan-400 hover:to-blue-500 disabled:opacity-40 disabled:cursor-not-allowed"
+                    ? "bg-purple-600 text-white hover:bg-purple-500 dark:bg-purple-500 dark:hover:bg-purple-400 shadow-sm disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-600 disabled:cursor-not-allowed"
+                    : "bg-cyan-600 text-white hover:bg-cyan-500 dark:bg-cyan-500 dark:text-slate-950 dark:hover:bg-cyan-400 shadow-sm disabled:bg-slate-200 disabled:text-slate-400 dark:disabled:bg-slate-800 dark:disabled:text-slate-600 disabled:cursor-not-allowed"
                 }`}
                 title={
                   loading
@@ -717,27 +835,19 @@ export default function ChatInput({
                 }
                 aria-label={
                   loading
-                    ? "Stop generating"
+                    ? "Stop generation"
                     : imageMode
                     ? "Generate Image"
                     : "Send message"
                 }
               >
                 {loading ? (
-                  <Square size={13} fill="currentColor" />
+                  <Square size={12} fill="currentColor" />
                 ) : (
-                  <ArrowUp size={15} strokeWidth={2.5} />
+                  <ArrowUp size={16} strokeWidth={2.5} />
                 )}
               </button>
             </div>
-          </div>
-
-          {/* Bottom helper row */}
-          <div className="flex items-center justify-between border-t border-slate-100/80 px-3.5 py-1.5 text-[10px] text-slate-400 dark:border-slate-800/60 dark:text-slate-500 select-none font-normal">
-            <span>Shift + Enter for new line</span>
-            <span className="hidden xs:inline">
-              ZyroChat AI Workspace • Fast & Reliable
-            </span>
           </div>
         </form>
       </div>

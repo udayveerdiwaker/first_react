@@ -883,8 +883,8 @@ async function runTests() {
     const chatInputContent = fs.readFileSync(path.join(__dirname, "../src/components/ChatInput.tsx"), "utf8");
     assert(chatInputContent.includes("e.preventDefault()"), "ChatInput prevents default form submission on enter and click");
     assert(chatInputContent.includes("<form"), "ChatInput wraps input container in a semantic form element");
-    assert(chatInputContent.includes("selectedHour"), "ChatInput manages selectedHour state");
-    assert(chatInputContent.includes("<HourSelector"), "ChatInput renders HourSelector component");
+    assert(!chatInputContent.includes("<HourSelector"), "ChatInput removes HourSelector UI from composer");
+    assert(!chatInputContent.includes("selectedHour"), "ChatInput removes obsolete selectedHour state");
 
     // Verify HourSelector component exists and exports formatHourDisplay
     const hourSelectorContent = fs.readFileSync(path.join(__dirname, "../src/components/HourSelector.tsx"), "utf8");
@@ -1445,6 +1445,120 @@ async function runTests() {
     assert(genImageViewerFinal.includes("createPortal("), "GeneratedImageViewer lightbox uses createPortal");
     assert(genImageViewerFinal.includes("z-viewer"), "GeneratedImageViewer lightbox uses z-viewer");
 
+    // 32. Left-Aligned In-Chat Layout, AI Image Creation Flow & Creative Playground Mini-Games
+    console.log(bold(cyan("\n32. Left-Aligned In-Chat Layout, AI Image Creation Flow & Creative Playground")));
+    const chatBoxLatest = fs.readFileSync(path.join(__dirname, "../src/components/ChatBox.tsx"), "utf8");
+    assert(!chatBoxLatest.includes("not-prose w-full flex justify-center"), "ChatBox does NOT horizontally center GeneratedImageViewer");
+    assert(chatBoxLatest.includes("not-prose w-full flex flex-col items-start"), "ChatBox left-aligns GeneratedImageViewer inside assistant message");
+
+    const viewerLatest = fs.readFileSync(path.join(__dirname, "../src/components/GeneratedImageViewer.tsx"), "utf8");
+    assert(!viewerLatest.includes("mx-auto"), "GeneratedImageViewer removes mx-auto centering on all image states");
+    assert(viewerLatest.includes("Preparing your prompt..."), "AI Image Creation Flow supports prompt preparation stage");
+    assert(viewerLatest.includes("Understanding your idea..."), "AI Image Creation Flow supports understanding stage");
+    assert(viewerLatest.includes("Creating your artwork..."), "AI Image Creation Flow supports artwork creation stage");
+    assert(viewerLatest.includes("Adding final details..."), "AI Image Creation Flow supports final details stage");
+    assert(viewerLatest.includes("animate-particle-float"), "AI Image Creation Flow renders subtle animated particles");
+    assert(viewerLatest.includes("animate-artwork-drift"), "AI Image Creation Flow renders soft ambient artwork gradient");
+    assert(viewerLatest.includes("Play while you wait"), "Smart waiting experience provides Play while you wait toggle");
+    assert(viewerLatest.includes("Your image is ready!"), "Notifies user when image completes while playing");
+    assert(viewerLatest.includes("pointer-events-none absolute inset-0"), "Hover overlay uses pointer-events-none so image click never blocks");
+    assert(viewerLatest.includes("aria-label=\"Open full-size image preview\""), "Generated image uses semantic clickable button for lightbox");
+    assert(viewerLatest.includes("aria-label=\"More options\""), "Image toolbar consolidates secondary actions in More options menu");
+    assert(chatBoxLatest.includes("!msg.imageGeneration"), "ChatBox suppresses duplicate assistant actions on image messages");
+
+    const playgroundPath = path.join(__dirname, "../src/components/CreativePlaygroundGames.tsx");
+    assert(fs.existsSync(playgroundPath), "CreativePlaygroundGames.tsx component exists");
+    const playgroundSrc = fs.readFileSync(playgroundPath, "utf8");
+    assert(playgroundSrc.includes("ZyroChat Creative Playground"), "CreativePlaygroundGames displays ZyroChat Creative Playground header");
+    assert(playgroundSrc.includes("Memory Match"), "CreativePlaygroundGames includes Memory Match game");
+    assert(playgroundSrc.includes("Tic-Tac-Toe"), "CreativePlaygroundGames includes Tic-Tac-Toe game");
+    assert(playgroundSrc.includes("Quick Puzzle"), "CreativePlaygroundGames includes Quick Puzzle game");
+    assert(playgroundSrc.includes("chooseAiMove"), "Tic-Tac-Toe implements interactive computer opponent");
+    assert(playgroundSrc.includes("PUZZLE_BANK"), "Quick Puzzle implements visual pattern puzzle bank");
+
+    const indexCssLatest = fs.readFileSync(path.join(__dirname, "../src/index.css"), "utf8");
+    assert(indexCssLatest.includes("@keyframes particleFloat"), "index.css defines particleFloat animation");
+    assert(indexCssLatest.includes("@keyframes artworkDrift"), "index.css defines artworkDrift animation");
+    assert(indexCssLatest.includes("prefers-reduced-motion: reduce"), "index.css respects prefers-reduced-motion");
+
+    // 33. Composer Plus Menu, Theme Send Button, No Standalone Stop Button & Sidebar Redesign
+    console.log(bold(cyan("\n33. Composer Plus Menu, Theme Send Button, No Standalone Stop & Sidebar Redesign")));
+    const chatInputRedesigned = fs.readFileSync(path.join(__dirname, "../src/components/ChatInput.tsx"), "utf8");
+    assert(chatInputRedesigned.includes("aria-label=\"Open tools menu\""), "ChatInput renders Plus (+) tools menu button");
+    assert(chatInputRedesigned.includes("Attachments"), "Plus menu organizes Attachments group");
+    assert(chatInputRedesigned.includes("AI Tools"), "Plus menu organizes AI Tools group");
+    assert(chatInputRedesigned.includes("Additional Features"), "Plus menu organizes Additional Features group");
+    assert(chatInputRedesigned.includes("e.key === \"Escape\""), "Plus menu supports Escape key closing");
+    assert(!chatInputRedesigned.includes("bg-red-500"), "ChatInput removes red background from Send/Stop button");
+    assert(chatInputRedesigned.includes("bg-cyan-600"), "ChatInput uses theme cyan accent for Send button");
+    assert(!chatInputRedesigned.includes("<span>Stop generation</span>"), "ChatInput removes standalone Stop generation pill button");
+
+    const viewerNoStop = fs.readFileSync(path.join(__dirname, "../src/components/GeneratedImageViewer.tsx"), "utf8");
+    assert(!viewerNoStop.includes("title=\"Stop generation\""), "GeneratedImageViewer removes standalone Stop button from image loader");
+
+    const sidebarRedesigned = fs.readFileSync(path.join(__dirname, "../src/components/Sidebar.tsx"), "utf8");
+    assert(sidebarRedesigned.includes("PanelLeftClose"), "Sidebar supports desktop collapse toggle");
+    assert(sidebarRedesigned.includes("PanelLeftOpen"), "Sidebar supports desktop expand toggle");
+    assert(sidebarRedesigned.includes("aria-label=\"Workspace Tools\""), "Sidebar renders clean Workspace Tools navigation");
+    assert(sidebarRedesigned.includes("Search chats..."), "Sidebar provides compact Search chats input");
+
+    // 34. Portaled Auto & Hour Dropdowns, Sidebar Tools Dropdown & Smart Autofocus
+    console.log(bold(cyan("\n34. Portaled Auto & Hour Dropdowns, Sidebar Tools Dropdown & Smart Autofocus")));
+    const modeSelectorSrc = fs.readFileSync(path.join(__dirname, "../src/components/dropdown.tsx"), "utf8");
+    assert(modeSelectorSrc.includes("createPortal("), "ModeSelector (Auto) portals menu to document.body");
+    assert(modeSelectorSrc.includes("position: \"fixed\""), "ModeSelector uses viewport-clamped fixed positioning");
+    assert(modeSelectorSrc.includes("z-popover"), "ModeSelector renders above composer with z-popover");
+    assert(modeSelectorSrc.includes("menuRef.current?.contains"), "ModeSelector outside-click checks portaled menuRef");
+    assert(modeSelectorSrc.includes("e.key === \"Escape\""), "ModeSelector closes on Escape key");
+
+    const hourSelectorLatest = fs.readFileSync(path.join(__dirname, "../src/components/HourSelector.tsx"), "utf8");
+    assert(hourSelectorLatest.includes("createPortal("), "HourSelector portals menu to document.body");
+    assert(hourSelectorLatest.includes("position: \"fixed\""), "HourSelector uses viewport-clamped fixed positioning");
+    assert(hourSelectorLatest.includes("z-popover"), "HourSelector renders above composer with z-popover");
+    assert(hourSelectorLatest.includes("menuRef.current?.contains"), "HourSelector outside-click checks portaled menuRef");
+    assert(hourSelectorLatest.includes("e.key === \"Escape\""), "HourSelector closes on Escape key");
+
+    assert(chatInputRedesigned.includes("handleGlobalTyping"), "ChatInput implements smart global typing capture");
+    assert(chatInputRedesigned.includes("isNewChat"), "ChatInput supports automatic focus when a new chat opens");
+    assert(sidebarRedesigned.includes("toolsMenuOpen"), "Sidebar consolidates tools into single Tools dropdown");
+    assert(sidebarRedesigned.includes("aria-label=\"Tools menu\""), "Sidebar Tools dropdown exposes accessible menu");
+
+    // 35. Date Separators, Message Timestamps, Image Timestamps/Duration & 30-Day History
+    console.log(bold(cyan("\n35. Date Separators, Message Timestamps, Image Timestamps & 30-Day History")));
+    const dateTimePath = path.join(__dirname, "../src/utils/dateTime.ts");
+    assert(fs.existsSync(dateTimePath), "src/utils/dateTime.ts utility exists");
+    const dateTimeSrc = fs.readFileSync(dateTimePath, "utf8");
+    assert(dateTimeSrc.includes("export function formatDateSeparator"), "dateTime.ts exports formatDateSeparator");
+    assert(dateTimeSrc.includes("export function formatMessageTime"), "dateTime.ts exports formatMessageTime");
+    assert(dateTimeSrc.includes("export function formatDurationSeconds"), "dateTime.ts exports formatDurationSeconds");
+    assert(dateTimeSrc.includes("Intl.DateTimeFormat"), "dateTime.ts uses native Intl.DateTimeFormat for local timezone");
+
+    const chatBoxDates = fs.readFileSync(path.join(__dirname, "../src/components/ChatBox.tsx"), "utf8");
+    assert(chatBoxDates.includes("formatDateSeparator"), "ChatBox renders date separators for message groups");
+    assert(chatBoxDates.includes("formatMessageTime"), "ChatBox renders local timestamps beside messages");
+    assert(chatBoxDates.includes("role=\"separator\""), "ChatBox date separators use accessible role='separator'");
+    assert(!chatBoxDates.includes("formatHourDisplay"), "ChatBox removes obsolete formatHourDisplay usage");
+
+    const viewerDates = fs.readFileSync(path.join(__dirname, "../src/components/GeneratedImageViewer.tsx"), "utf8");
+    assert(viewerDates.includes("Image generation started"), "GeneratedImageViewer displays actual generation start time");
+    assert(viewerDates.includes("Image generated"), "GeneratedImageViewer displays actual generation completion time");
+    assert(viewerDates.includes("formatDurationSeconds"), "GeneratedImageViewer computes actual generation duration");
+
+    assert(sidebarRedesigned.includes("Previous 30 Days"), "Sidebar groups conversations into Previous 30 Days");
+
+    // 36. Mode-Aware Welcome Screen & Empty Chat Redesign
+    console.log(bold(cyan("\n36. Mode-Aware Welcome Screen & Empty Chat Redesign")));
+    const welcomePath = path.join(__dirname, "../src/components/WelcomeScreen.tsx");
+    assert(fs.existsSync(welcomePath), "WelcomeScreen.tsx component exists");
+    const welcomeSrc = fs.readFileSync(welcomePath, "utf8");
+    assert(welcomeSrc.includes("How can I help you today?"), "WelcomeScreen displays main heading");
+    assert(welcomeSrc.includes("Ask anything, create something amazing, or explore what ZyroChat can do."), "WelcomeScreen displays updated subtitle");
+    assert(welcomeSrc.includes("GENERAL_SUGGESTIONS"), "WelcomeScreen provides general/Auto mode suggestions");
+    assert(welcomeSrc.includes("IMAGE_SUGGESTIONS"), "WelcomeScreen provides Image Generation mode suggestions");
+    assert(welcomeSrc.includes("Explain Something"), "WelcomeScreen includes Explain Something card");
+    assert(welcomeSrc.includes("Create an Image"), "WelcomeScreen includes Create an Image card");
+    assert(welcomeSrc.includes("Create a realistic portrait"), "WelcomeScreen includes Image mode portrait card");
+    assert(chatBoxDates.includes("<WelcomeScreen"), "ChatBox mounts WelcomeScreen for empty chat state");
 
   } finally {
     if (server.closeAllConnections) {

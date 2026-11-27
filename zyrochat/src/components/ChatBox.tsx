@@ -22,11 +22,7 @@ import {
   Download,
   Play,
   User,
-  Brain,
-  Code2,
-  Search,
   FileText,
-  Sparkles,
   Globe,
   Volume2,
   VolumeX,
@@ -35,10 +31,14 @@ import {
   PanelRightClose,
   GitBranch,
   AlertTriangle,
-  Clock,
 } from "lucide-react";
 import ChatInput from "./ChatInput";
-import { formatHourDisplay } from "./HourSelector";
+import WelcomeScreen from "./WelcomeScreen";
+import {
+  getLocalDateKey,
+  formatDateSeparator,
+  formatMessageTime,
+} from "../utils/dateTime";
 import MarkdownRenderer from "./MarkdownRenderer";
 import ModeSelector from "./dropdown";
 import AntigravityLogo from "./AntigravityLogo";
@@ -1421,6 +1421,7 @@ export default function ChatBox({
         prompt: cleanPrompt,
         aspectRatio,
         status: "generating",
+        createdAt: now,
       };
 
       const pendingBotMessage: Message = {
@@ -1493,6 +1494,7 @@ export default function ChatBox({
           abortRef.current.signal
         );
 
+        const completedAtMs = (result as any).completedAt || Date.now();
         const completedImageGen: ImageGenerationInfo = {
           id: result.generationId || genId,
           prompt: result.prompt || cleanPrompt,
@@ -1502,6 +1504,8 @@ export default function ChatBox({
           width: result.width,
           height: result.height,
           revisedPrompt: result.revisedPrompt,
+          createdAt: (result as any).createdAt || initialImageGen.createdAt || now,
+          completedAt: completedAtMs,
         };
 
         const completedBotMsg: Message = {
@@ -1509,6 +1513,7 @@ export default function ChatBox({
           loading: false,
           status: "completed",
           imageGeneration: completedImageGen,
+          createdAt: completedAtMs,
         };
 
         // Update server database record
@@ -2087,103 +2092,29 @@ export default function ChatBox({
           >
         <div className="mx-auto flex w-full max-w-3xl xl:max-w-4xl flex-col pb-3 sm:pb-4">
           {isEmptyChat ? (
-            /* 10. EMPTY CHAT SCREEN */
-            <div className="relative flex flex-col items-center justify-center py-8 sm:py-12 md:py-16 text-center px-4 max-w-2xl mx-auto">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.9 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.3 }}
-                className="relative mb-5 flex items-center justify-center"
-              >
-                <AntigravityLogo size={52} glow />
-              </motion.div>
-
-              <motion.h1
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.08, duration: 0.3 }}
-                className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900 dark:text-white"
-              >
-                How can I help you today?
-              </motion.h1>
-
-              <motion.p
-                initial={{ opacity: 0, y: 6 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.14, duration: 0.3 }}
-                className="mt-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400 max-w-lg leading-relaxed text-center"
-              >
-                Ask questions, create content, analyze information, write code, or explore ideas.
-              </motion.p>
-
-              {/* 6 Suggestion Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mt-8 w-full">
-                {[
-                  {
-                    title: "Explain something",
-                    prompt: "Explain quantum computing and its real-world applications in simple terms",
-                    desc: "Break down complex concepts into intuitive analogies.",
-                    icon: Brain,
-                  },
-                  {
-                    title: "Help me write",
-                    prompt: "Write a polished executive announcement for a new product launch",
-                    desc: "Draft high-converting copy, essays, emails, and proposals.",
-                    icon: Edit2,
-                  },
-                  {
-                    title: "Write code",
-                    prompt: "Write a clean TypeScript utility to validate and format timestamps",
-                    desc: "Generate modular snippets, review bugs, or design systems.",
-                    icon: Code2,
-                  },
-                  {
-                    title: "Analyze a file",
-                    prompt: "What key metrics, trends, and outliers should I look for in a business report?",
-                    desc: "Synthesize document contents, datasets, and structured reports.",
-                    icon: FileText,
-                  },
-                  {
-                    title: "Create a business plan",
-                    prompt: "Draft a comprehensive go-to-market strategy and revenue model for a SaaS startup",
-                    desc: "Outline value propositions, customer acquisition, and pricing.",
-                    icon: Sparkles,
-                  },
-                  {
-                    title: "Research a topic",
-                    prompt: "Research the latest breakthroughs and commercial state of solid-state battery technology",
-                    desc: "Explore multi-source factual overviews and industry trends.",
-                    icon: Search,
-                  },
-                ].map((card) => {
-                  const Icon = card.icon;
-                  return (
-                    <button
-                      key={card.title}
-                      type="button"
-                      onClick={() => handleSend(card.prompt)}
-                      className="flex flex-col items-start text-left p-3.5 rounded-xl border border-slate-200/80 bg-white hover:border-slate-300 hover:bg-slate-50 dark:border-slate-800/80 dark:bg-[#12151e]/60 dark:hover:border-slate-700 dark:hover:bg-[#151924] transition-colors cursor-pointer group"
-                    >
-                      <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-slate-100 dark:bg-[#1a1e2b] text-cyan-600 dark:text-cyan-400 mb-2 group-hover:scale-105 transition-transform">
-                        <Icon size={14} />
-                      </div>
-                      <h2 className="text-xs font-semibold text-slate-800 dark:text-slate-200 group-hover:text-slate-950 dark:group-hover:text-white">
-                        {card.title}
-                      </h2>
-                      <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-500 leading-normal">
-                        {card.desc}
-                      </p>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+            <WelcomeScreen
+              mode={mode}
+              onSelectPrompt={(prompt, isImage) => {
+                if (isImage || mode === "image") {
+                  handleSendImage(prompt);
+                } else {
+                  handleSend(prompt);
+                }
+              }}
+            />
           ) : (
             <div className="flex flex-col gap-4 sm:gap-5">
               <AnimatePresence initial={false}>
                 {chat.map((msg: Message, idx: number) => {
                   const isEditing = editingIndex === idx;
                   const isUser = msg.role === "user";
+                  const msgTs = msg.createdAt ?? msg.imageGeneration?.createdAt;
+                  const dateKey = getLocalDateKey(msgTs);
+                  const prevTs = idx > 0 ? (chat[idx - 1]?.createdAt ?? chat[idx - 1]?.imageGeneration?.createdAt) : null;
+                  const prevDateKey = idx > 0 ? getLocalDateKey(prevTs) : null;
+                  const showDateSeparator = Boolean(dateKey && dateKey !== prevDateKey);
+                  const dateSeparatorLabel = showDateSeparator ? formatDateSeparator(msgTs) : "";
+                  const formattedTime = formatMessageTime(msgTs);
 
                   return (
                     <motion.div
@@ -2193,12 +2124,23 @@ export default function ChatBox({
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, height: 0, overflow: "hidden" }}
                       transition={{ duration: 0.18 }}
-                      className={`flex w-full transition-all duration-300 ${
-                        highlightedMsgIdx === idx
-                          ? "ring-2 ring-cyan-500/80 rounded-2xl p-1 bg-cyan-500/10 shadow-[0_0_15px_rgba(6,182,212,0.25)]"
-                          : ""
-                      } ${isUser ? "justify-end" : "justify-start"}`}
+                      className="flex flex-col w-full gap-3"
                     >
+                      {showDateSeparator && dateSeparatorLabel && (
+                        <div className="flex items-center justify-center my-1 select-none" role="separator" aria-label={dateSeparatorLabel}>
+                          <span className="rounded-full bg-slate-100/90 dark:bg-white/[0.05] px-3 py-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                            {dateSeparatorLabel}
+                          </span>
+                        </div>
+                      )}
+
+                      <div
+                        className={`flex w-full transition-all duration-300 ${
+                          highlightedMsgIdx === idx
+                            ? "ring-2 ring-cyan-500/80 rounded-2xl p-1 bg-cyan-500/10 shadow-[0_0_15px_rgba(6,182,212,0.25)]"
+                            : ""
+                        } ${isUser ? "justify-end" : "justify-start"}`}
+                      >
                       <ChatErrorBoundary fallbackText="Message could not be rendered properly.">
                         {/* Message Body Container */}
                         <div
@@ -2208,10 +2150,18 @@ export default function ChatBox({
                               : "items-start w-full max-w-[95%] sm:max-w-[85%] md:max-w-[80%]"
                           }`}
                         >
-                        {/* Speaker Label & Avatar header */}
+                        {/* Speaker Label, Avatar & Subtle Timestamp */}
                         <div className="flex items-center gap-1.5 px-0.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-slate-500">
                           {isUser ? (
                             <>
+                              {formattedTime && (
+                                <time
+                                  dateTime={msgTs ? new Date(msgTs).toISOString() : undefined}
+                                  className="font-normal normal-case tracking-normal text-[11px] text-slate-400 dark:text-slate-500 mr-0.5"
+                                >
+                                  {formattedTime}
+                                </time>
+                              )}
                               <span>You</span>
                               <UserAvatar />
                             </>
@@ -2221,6 +2171,14 @@ export default function ChatBox({
                               <span className="text-cyan-600 dark:text-cyan-400">
                                 ZyroChat
                               </span>
+                              {formattedTime && !(msg.imageGeneration && (msg.imageGeneration.completedAt || msg.imageGeneration.createdAt)) && (
+                                <time
+                                  dateTime={msgTs ? new Date(msgTs).toISOString() : undefined}
+                                  className="font-normal normal-case tracking-normal text-[11px] text-slate-400 dark:text-slate-500 ml-0.5"
+                                >
+                                  {formattedTime}
+                                </time>
+                              )}
                             </>
                           )}
                         </div>
@@ -2364,7 +2322,7 @@ export default function ChatBox({
                                   <div className="prose max-w-none dark:prose-invert text-[14px] leading-relaxed">
                                     {/* Generated AI Image Bubble */}
                                     {msg.imageGeneration && (
-                                      <div className="not-prose w-full flex justify-center mb-1">
+                                      <div className="not-prose w-full flex flex-col items-start mb-1">
                                         <GeneratedImageViewer
                                           imageGeneration={msg.imageGeneration}
                                           onRegenerate={handleRegenerateImage}
@@ -2423,17 +2381,6 @@ export default function ChatBox({
                                     <p className="whitespace-pre-wrap text-xs leading-relaxed break-words">
                                       {msg.text}
                                     </p>
-                                    {msg.hour && (
-                                      <div className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-cyan-700 dark:text-cyan-300 bg-cyan-500/10 px-2 py-0.5 rounded-md w-fit border border-cyan-500/20 select-none">
-                                        <Clock size={11} className="shrink-0 text-cyan-600 dark:text-cyan-400" />
-                                        <span>Target: {formatHourDisplay(msg.hour)}</span>
-                                        {msg.timezone && (
-                                          <span className="text-[10px] text-cyan-600/70 dark:text-cyan-400/70">
-                                            ({msg.timezone})
-                                          </span>
-                                        )}
-                                      </div>
-                                    )}
                                     {msg.attachments && msg.attachments.length > 0 && (
                                       <div className="flex flex-wrap gap-2 mt-2 select-none">
                                         {msg.attachments.map((file, i) => {
@@ -2536,40 +2483,44 @@ export default function ChatBox({
                                   </>
                                 ) : (
                                   <>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleCopyMessage(msg.text)}
-                                      className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition cursor-pointer"
-                                      title="Copy response"
-                                      aria-label="Copy response"
-                                    >
-                                      <Copy size={13} />
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleSpeak(msg.text, idx)}
-                                      className={`inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-xs transition cursor-pointer ${
-                                        speakingIdx === idx
-                                          ? "text-cyan-500 bg-cyan-500/10 font-medium"
-                                          : "text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
-                                      }`}
-                                      title={speakingIdx === idx ? "Stop speaking" : "Read aloud"}
-                                      aria-label="Read aloud"
-                                    >
-                                      {speakingIdx === idx ? (
-                                        <>
-                                          <div className="flex items-end gap-0.5 h-3 w-3">
-                                            <span className="w-0.5 bg-cyan-500 animate-pulse h-full" />
-                                            <span className="w-0.5 bg-cyan-500 animate-pulse h-2/3" />
-                                            <span className="w-0.5 bg-cyan-500 animate-pulse h-4/5" />
-                                          </div>
-                                          <span className="text-[10px] hidden sm:inline font-medium">Playing</span>
-                                          <VolumeX size={12} className="ml-0.5" />
-                                        </>
-                                      ) : (
-                                        <Volume2 size={13} />
-                                      )}
-                                    </button>
+                                    {(!msg.imageGeneration || (msg.text && msg.text.trim().length > 0)) && (
+                                      <>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleCopyMessage(msg.text)}
+                                          className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition cursor-pointer"
+                                          title="Copy response"
+                                          aria-label="Copy response"
+                                        >
+                                          <Copy size={13} />
+                                        </button>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleSpeak(msg.text, idx)}
+                                          className={`inline-flex items-center gap-1 rounded-lg px-1.5 py-1 text-xs transition cursor-pointer ${
+                                            speakingIdx === idx
+                                              ? "text-cyan-500 bg-cyan-500/10 font-medium"
+                                              : "text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200"
+                                          }`}
+                                          title={speakingIdx === idx ? "Stop speaking" : "Read aloud"}
+                                          aria-label="Read aloud"
+                                        >
+                                          {speakingIdx === idx ? (
+                                            <>
+                                              <div className="flex items-end gap-0.5 h-3 w-3">
+                                                <span className="w-0.5 bg-cyan-500 animate-pulse h-full" />
+                                                <span className="w-0.5 bg-cyan-500 animate-pulse h-2/3" />
+                                                <span className="w-0.5 bg-cyan-500 animate-pulse h-4/5" />
+                                              </div>
+                                              <span className="text-[10px] hidden sm:inline font-medium">Playing</span>
+                                              <VolumeX size={12} className="ml-0.5" />
+                                            </>
+                                          ) : (
+                                            <Volume2 size={13} />
+                                          )}
+                                        </button>
+                                      </>
+                                    )}
                                     <button
                                       type="button"
                                       onClick={() => handleBranchConversation(idx)}
@@ -2606,7 +2557,7 @@ export default function ChatBox({
                                       <ThumbsDown size={13} />
                                     </button>
 
-                                    {idx === chat.length - 1 && (
+                                    {idx === chat.length - 1 && !msg.imageGeneration && (
                                       <>
                                         <button
                                           type="button"
@@ -2631,15 +2582,17 @@ export default function ChatBox({
                                       </>
                                     )}
 
-                                    <button
-                                      type="button"
-                                      onClick={() => handleShareMessage(msg.text)}
-                                      className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition cursor-pointer"
-                                      title="Share"
-                                      aria-label="Share"
-                                    >
-                                      <Share2 size={13} />
-                                    </button>
+                                    {!msg.imageGeneration && (
+                                      <button
+                                        type="button"
+                                        onClick={() => handleShareMessage(msg.text)}
+                                        className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition cursor-pointer"
+                                        title="Share"
+                                        aria-label="Share"
+                                      >
+                                        <Share2 size={13} />
+                                      </button>
+                                    )}
 
                                     <button
                                       type="button"
@@ -2658,6 +2611,7 @@ export default function ChatBox({
                         )}
                       </div>
                     </ChatErrorBoundary>
+                    </div>
                   </motion.div>
                   );
                 })}
@@ -2691,6 +2645,7 @@ export default function ChatBox({
             setImageStudioOpen(true);
           }}
           onOpenLibrary={() => setImageLibraryOpen(true)}
+          isNewChat={chat.length === 0}
         />
       </div>
 

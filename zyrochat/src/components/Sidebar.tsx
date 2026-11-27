@@ -1,4 +1,4 @@
-import { useMemo, useState, useEffect } from "react";
+import { useMemo, useState, useEffect, useRef } from "react";
 import DeleteModal from "./DeleteModal";
 import SettingsModal from "./SettingsModal";
 import ShareModal from "./ShareModal";
@@ -35,6 +35,9 @@ import {
   Network,
   Link2,
   Shield,
+  PanelLeftClose,
+  PanelLeftOpen,
+  Wrench,
 } from "lucide-react";
 import { saveChats, clearAllConversationsFromServer, clearConversationDraft } from "../store/chatStore";
 import {
@@ -82,6 +85,31 @@ export default function Sidebar({
   const [adminOpen, setAdminOpen] = useState(false);
   const [imageStudioOpen, setImageStudioOpen] = useState(false);
   const [imageLibraryOpen, setImageLibraryOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+  const [toolsMenuOpen, setToolsMenuOpen] = useState(false);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const toolsMenuRef = useRef<HTMLDivElement>(null);
+
+  // Close Tools dropdown on outside click or Escape key
+  useEffect(() => {
+    if (!toolsMenuOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (toolsMenuRef.current && !toolsMenuRef.current.contains(e.target as Node)) {
+        setToolsMenuOpen(false);
+      }
+    };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setToolsMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [toolsMenuOpen]);
 
   // Projects State
   const [projects, setProjects] = useState<Project[]>(() => getProjects());
@@ -275,30 +303,41 @@ function highlightMatch(text: string, query: string) {
     ).getTime();
     const startOfYesterday = startOfToday - 24 * 60 * 60 * 1000;
     const startOfWeekWindow = startOfToday - 7 * 24 * 60 * 60 * 1000;
+    const startOfMonthWindow = startOfToday - 30 * 24 * 60 * 60 * 1000;
+
+    const getActivityTs = (c: any) => Number(c?.updatedAt || c?.createdAt || 0);
 
     const pinned = filteredChats.filter(({ chat }: any) => chat.pinned);
     const unpinned = filteredChats.filter(({ chat }: any) => !chat.pinned);
 
-    // Sort unpinned by updatedAt desc
+    // Sort unpinned by latest activity desc
     const sortedUnpinned = [...unpinned].sort(
-      (a: any, b: any) => (b.chat.updatedAt || 0) - (a.chat.updatedAt || 0)
+      (a: any, b: any) => getActivityTs(b.chat) - getActivityTs(a.chat)
     );
 
     const today = sortedUnpinned.filter(
-      ({ chat }: any) => (chat.updatedAt || 0) >= startOfToday
+      ({ chat }: any) => getActivityTs(chat) >= startOfToday
     );
     const yesterday = sortedUnpinned.filter(
-      ({ chat }: any) =>
-        (chat.updatedAt || 0) >= startOfYesterday &&
-        (chat.updatedAt || 0) < startOfToday
+      ({ chat }: any) => {
+        const ts = getActivityTs(chat);
+        return ts >= startOfYesterday && ts < startOfToday;
+      }
     );
     const previous7Days = sortedUnpinned.filter(
-      ({ chat }: any) =>
-        (chat.updatedAt || 0) >= startOfWeekWindow &&
-        (chat.updatedAt || 0) < startOfYesterday
+      ({ chat }: any) => {
+        const ts = getActivityTs(chat);
+        return ts >= startOfWeekWindow && ts < startOfYesterday;
+      }
+    );
+    const previous30Days = sortedUnpinned.filter(
+      ({ chat }: any) => {
+        const ts = getActivityTs(chat);
+        return ts >= startOfMonthWindow && ts < startOfWeekWindow;
+      }
     );
     const older = sortedUnpinned.filter(
-      ({ chat }: any) => (chat.updatedAt || 0) < startOfWeekWindow
+      ({ chat }: any) => getActivityTs(chat) < startOfMonthWindow
     );
 
     const groups: { label: string; items: any[] }[] = [];
@@ -306,6 +345,7 @@ function highlightMatch(text: string, query: string) {
     if (today.length > 0) groups.push({ label: "Today", items: today });
     if (yesterday.length > 0) groups.push({ label: "Yesterday", items: yesterday });
     if (previous7Days.length > 0) groups.push({ label: "Previous 7 Days", items: previous7Days });
+    if (previous30Days.length > 0) groups.push({ label: "Previous 30 Days", items: previous30Days });
     if (older.length > 0) groups.push({ label: "Older", items: older });
 
     return groups;
@@ -365,48 +405,58 @@ function highlightMatch(text: string, query: string) {
       <aside
         className={`
           fixed left-0 top-0 z-sidebar flex h-full h-[100dvh] w-[82vw] max-w-[290px] flex-col
-          border-r border-slate-200/80 bg-slate-50/95
-          text-slate-900 transition-transform duration-250 ease-out
-          dark:border-slate-800/80 dark:bg-[#0b0d13] dark:text-slate-100
-          sm:static sm:z-auto sm:h-full sm:w-[260px] md:w-[280px] sm:max-w-none sm:translate-x-0 shrink-0
+          border-r border-slate-200/70 bg-slate-50/95
+          text-slate-900 transition-all duration-200 ease-out
+          dark:border-slate-800/70 dark:bg-[#0b0d13] dark:text-slate-100
+          sm:static sm:z-auto sm:h-full sm:max-w-none sm:translate-x-0 shrink-0
+          ${collapsed ? "sm:w-[64px]" : "sm:w-[260px] md:w-[272px]"}
           ${sidebarOpen ? "translate-x-0 shadow-2xl" : "-translate-x-full sm:shadow-none"}
         `}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Top Header & Branding */}
-        <div className="border-b border-slate-200/70 p-3.5 dark:border-slate-800/70">
-          <div className="mb-3 flex items-center justify-between">
-            <div className="flex items-center gap-2.5">
-              <AntigravityLogo size={28} />
-              <div>
-                <span className="text-[10px] font-semibold uppercase tracking-[0.22em] text-cyan-600 dark:text-cyan-400">
-                  ZyroChat
-                </span>
-                <h2 className="text-[13.5px] font-semibold leading-tight text-slate-800 dark:text-slate-200">
-                  AI Workspace
-                </h2>
-              </div>
+        {/* Top Section: Branding, Collapse/Close & Compact Workspace Selector */}
+        <div className={`px-3 pt-3.5 pb-2.5 ${collapsed ? "sm:px-2 sm:items-center" : ""}`}>
+          <div className={`flex items-center ${collapsed ? "sm:justify-center" : "justify-between"} mb-3`}>
+            <div className={`flex items-center gap-2.5 ${collapsed ? "sm:hidden" : ""}`}>
+              <AntigravityLogo size={26} />
+              <span className="text-sm font-semibold tracking-tight text-slate-900 dark:text-white">
+                ZyroChat
+              </span>
             </div>
 
-            {/* Mobile close button */}
-            <button
-              onClick={() => setSidebarOpen(false)}
-              className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 sm:hidden transition cursor-pointer"
-              aria-label="Close sidebar"
-            >
-              <X size={18} />
-            </button>
+            <div className="flex items-center gap-1">
+              {/* Desktop Collapse / Expand Toggle */}
+              <button
+                type="button"
+                onClick={() => setCollapsed((prev) => !prev)}
+                className="hidden sm:flex items-center justify-center rounded-lg p-1.5 text-slate-400 hover:bg-slate-200/70 hover:text-slate-700 dark:hover:bg-white/[0.06] dark:hover:text-slate-200 transition cursor-pointer"
+                title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+                aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+              >
+                {collapsed ? <PanelLeftOpen size={16} /> : <PanelLeftClose size={16} />}
+              </button>
+
+              {/* Mobile close button */}
+              <button
+                type="button"
+                onClick={() => setSidebarOpen(false)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:bg-slate-800 dark:hover:text-slate-200 sm:hidden transition cursor-pointer"
+                aria-label="Close sidebar"
+              >
+                <X size={18} />
+              </button>
+            </div>
           </div>
 
-          {/* Project Selector Pill */}
-          <div className="relative mb-2.5">
+          {/* Compact Workspace Selector (hidden when collapsed on desktop) */}
+          <div className={`relative mb-3 ${collapsed ? "sm:hidden" : ""}`}>
             <button
               type="button"
               onClick={() => setShowProjectsMenu(!showProjectsMenu)}
-              className="flex w-full items-center justify-between rounded-xl border border-slate-200/90 bg-white/80 px-2.5 py-1.5 text-xs text-slate-700 hover:bg-white dark:border-slate-800 dark:bg-[#12151e]/90 dark:text-slate-300 dark:hover:bg-[#151926] transition cursor-pointer"
+              className="flex w-full items-center justify-between rounded-lg px-2 py-1.5 text-xs text-slate-600 hover:bg-slate-200/60 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.06] dark:hover:text-white transition cursor-pointer"
             >
               <div className="flex items-center gap-2 min-w-0">
-                <Folder size={13} className="text-cyan-500 shrink-0" />
+                <Folder size={14} className="text-cyan-500 shrink-0" />
                 <span className="truncate font-medium">
                   {currentProject ? currentProject.name : "Default Workspace"}
                 </span>
@@ -482,13 +532,13 @@ function highlightMatch(text: string, query: string) {
 
           {/* Inline Project Creator */}
           <AnimatePresence>
-            {isCreatingProject && (
+            {isCreatingProject && !collapsed && (
               <motion.form
                 initial={{ opacity: 0, height: 0 }}
                 animate={{ opacity: 1, height: "auto" }}
                 exit={{ opacity: 0, height: 0 }}
                 onSubmit={handleCreateProject}
-                className="mb-2.5 rounded-xl border border-cyan-500/40 bg-cyan-500/5 p-2.5 dark:bg-cyan-500/10 space-y-2 text-xs"
+                className="mb-3 rounded-xl border border-cyan-500/40 bg-cyan-500/5 p-2.5 dark:bg-cyan-500/10 space-y-2 text-xs"
               >
                 <div className="flex items-center justify-between font-semibold text-slate-800 dark:text-slate-200">
                   <span>Create Workspace Project</span>
@@ -526,11 +576,10 @@ function highlightMatch(text: string, query: string) {
             )}
           </AnimatePresence>
 
-          {/* Action Row: [+ New chat] and [Prompt Library] */}
-          <div className="flex gap-2">
-            <motion.button
-              whileHover={!interactionLocked ? { scale: 1.01 } : {}}
-              whileTap={!interactionLocked ? { scale: 0.98 } : {}}
+          {/* Primary Actions: New Chat & Search Chats */}
+          <div className="space-y-2">
+            <button
+              type="button"
               onClick={() => {
                 if (interactionLocked) return;
                 setChat([]);
@@ -540,111 +589,139 @@ function highlightMatch(text: string, query: string) {
                 }
               }}
               disabled={interactionLocked}
-              className="flex-1 flex items-center justify-center gap-1.5 rounded-xl bg-slate-900 px-3 py-2 text-xs font-semibold text-white shadow-sm transition hover:bg-slate-800 dark:bg-white dark:text-slate-950 dark:hover:bg-slate-100 disabled:opacity-50 cursor-pointer"
+              title="New chat"
               aria-label="Start a new chat"
+              className={`flex w-full items-center justify-center gap-2 rounded-xl bg-cyan-600 px-3 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-cyan-500 dark:bg-cyan-500 dark:text-slate-950 dark:hover:bg-cyan-400 disabled:opacity-50 cursor-pointer ${
+                collapsed ? "sm:px-0 sm:h-9 sm:w-9 sm:mx-auto" : ""
+              }`}
             >
-              <Plus size={14} strokeWidth={2.5} />
-              <span>New chat</span>
-            </motion.button>
-
-            <button
-              type="button"
-              onClick={() => setPromptLibraryOpen(true)}
-              className="flex items-center gap-1.5 rounded-xl border border-slate-200/90 bg-white/80 px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-800 dark:bg-[#12151e]/80 dark:text-slate-300 dark:hover:bg-[#161a26] transition cursor-pointer shrink-0"
-              title="Open Prompt Library"
-            >
-              <BookOpen size={14} className="text-cyan-500" />
-              <span className="hidden sm:inline">Prompts</span>
-            </button>
-          </div>
-
-          {/* AI Workspace Features Grid */}
-          <div className="mt-2 grid grid-cols-2 gap-1.5">
-            <button
-              type="button"
-              onClick={() => setResearchOpen(true)}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-white/70 px-2 py-1.5 text-left text-[11px] font-medium text-slate-700 hover:border-cyan-500/60 hover:bg-cyan-50/50 hover:text-cyan-700 dark:border-slate-800 dark:bg-[#12151e]/80 dark:text-slate-300 dark:hover:border-cyan-500/50 dark:hover:bg-[#141b2b] dark:hover:text-cyan-300 transition cursor-pointer"
-              title="Deep Multi-Source Web Research"
-            >
-              <Sparkles size={13} className="text-cyan-500 shrink-0" />
-              <span className="truncate">Research</span>
+              <Plus size={15} strokeWidth={2.5} className="shrink-0" />
+              <span className={collapsed ? "sm:hidden" : ""}>New chat</span>
             </button>
 
-            <button
-              type="button"
-              onClick={() => setKnowledgeOpen(true)}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-white/70 px-2 py-1.5 text-left text-[11px] font-medium text-slate-700 hover:border-indigo-500/60 hover:bg-indigo-50/50 hover:text-indigo-700 dark:border-slate-800 dark:bg-[#12151e]/80 dark:text-slate-300 dark:hover:border-indigo-500/50 dark:hover:bg-[#18172e] dark:hover:text-indigo-300 transition cursor-pointer"
-              title="Document Knowledge Base & Semantic Search"
-            >
-              <Database size={13} className="text-indigo-500 shrink-0" />
-              <span className="truncate">Knowledge</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setWorkflowOpen(true)}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-white/70 px-2 py-1.5 text-left text-[11px] font-medium text-slate-700 hover:border-purple-500/60 hover:bg-purple-50/50 hover:text-purple-700 dark:border-slate-800 dark:bg-[#12151e]/80 dark:text-slate-300 dark:hover:border-purple-500/50 dark:hover:bg-[#20152c] dark:hover:text-purple-300 transition cursor-pointer"
-              title="Visual AI Workflow Builder"
-            >
-              <Network size={13} className="text-purple-500 shrink-0" />
-              <span className="truncate">Workflows</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setConnectorsOpen(true)}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-white/70 px-2 py-1.5 text-left text-[11px] font-medium text-slate-700 hover:border-emerald-500/60 hover:bg-emerald-50/50 hover:text-emerald-700 dark:border-slate-800 dark:bg-[#12151e]/80 dark:text-slate-300 dark:hover:border-emerald-500/50 dark:hover:bg-[#12221b] dark:hover:text-emerald-300 transition cursor-pointer"
-              title="Connected Apps & Integrations"
-            >
-              <Link2 size={13} className="text-emerald-500 shrink-0" />
-              <span className="truncate">Connectors</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setImageStudioOpen(true)}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-white/70 px-2 py-1.5 text-left text-[11px] font-medium text-slate-700 hover:border-purple-500/60 hover:bg-purple-50/50 hover:text-purple-700 dark:border-slate-800 dark:bg-[#12151e]/80 dark:text-slate-300 dark:hover:border-purple-500/50 dark:hover:bg-[#1f132c] dark:hover:text-purple-300 transition cursor-pointer"
-              title="AI Image Studio (Standard & Classic Modes)"
-            >
-              <Palette size={13} className="text-purple-500 shrink-0" />
-              <span className="truncate">Studio</span>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => setImageLibraryOpen(true)}
-              className="flex items-center gap-1.5 rounded-lg border border-slate-200/80 bg-white/70 px-2 py-1.5 text-left text-[11px] font-medium text-slate-700 hover:border-cyan-500/60 hover:bg-cyan-50/50 hover:text-cyan-700 dark:border-slate-800 dark:bg-[#12151e]/80 dark:text-slate-300 dark:hover:border-cyan-500/50 dark:hover:bg-[#0f1f28] dark:hover:text-cyan-300 transition cursor-pointer"
-              title="Image Library & Generation History"
-            >
-              <FolderOpen size={13} className="text-cyan-500 shrink-0" />
-              <span className="truncate">Gallery</span>
-            </button>
-          </div>
-
-          {/* Search conversations input */}
-          <div className="mt-2 flex items-center gap-2 rounded-xl border border-slate-200/80 bg-white/70 px-3 py-1.5 text-xs text-slate-400 focus-within:border-cyan-500/60 focus-within:ring-1 focus-within:ring-cyan-500/30 dark:border-slate-800 dark:bg-[#12151e]/80 dark:text-slate-500">
-            <Search size={14} className="shrink-0 text-slate-400 dark:text-slate-500" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search chats & messages"
-              className="w-full bg-transparent text-xs text-slate-800 outline-none placeholder:text-slate-400 dark:text-slate-200 dark:placeholder:text-slate-600"
-            />
-            {searchQuery && (
+            {collapsed ? (
               <button
-                onClick={() => setSearchQuery("")}
-                className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200"
-                aria-label="Clear search"
+                type="button"
+                onClick={() => {
+                  setCollapsed(false);
+                  setTimeout(() => searchInputRef.current?.focus(), 100);
+                }}
+                title="Search chats"
+                aria-label="Search chats"
+                className="hidden sm:flex h-9 w-9 mx-auto items-center justify-center rounded-xl text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.06] dark:hover:text-white transition cursor-pointer"
               >
-                <X size={13} />
+                <Search size={15} />
               </button>
+            ) : (
+              <div className="flex items-center gap-2 rounded-xl bg-slate-200/60 px-2.5 py-1.5 text-xs text-slate-400 focus-within:ring-1 focus-within:ring-cyan-500/40 dark:bg-white/[0.04] dark:text-slate-500">
+                <Search size={14} className="shrink-0 text-slate-400 dark:text-slate-500" />
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Search chats..."
+                  className="w-full bg-transparent text-xs text-slate-800 outline-none placeholder:text-slate-400 dark:text-slate-200 dark:placeholder:text-slate-500"
+                />
+                {searchQuery && (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery("")}
+                    className="text-slate-400 hover:text-slate-600 dark:hover:text-slate-200 cursor-pointer"
+                    aria-label="Clear search"
+                  >
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
             )}
           </div>
         </div>
 
-        {/* History List */}
-        <div className="flex-1 overflow-y-auto px-2.5 py-3">
+        {/* Consolidated Tools Dropdown */}
+        <nav aria-label="Workspace Tools" ref={toolsMenuRef} className={`relative px-2.5 pb-2.5 border-b border-slate-200/60 dark:border-slate-800/60 ${collapsed ? "sm:px-2" : ""}`}>
+          <button
+            type="button"
+            onClick={() => {
+              if (collapsed) {
+                setCollapsed(false);
+                setToolsMenuOpen(true);
+              } else {
+                setToolsMenuOpen((prev) => !prev);
+              }
+            }}
+            aria-haspopup="menu"
+            aria-expanded={toolsMenuOpen}
+            title="Tools (Research, Knowledge, Workflows, Connectors, Studio, Gallery)"
+            className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
+              collapsed ? "sm:justify-center sm:px-0" : ""
+            } ${
+              toolsMenuOpen || researchOpen || knowledgeOpen || workflowOpen || connectorsOpen || imageStudioOpen || imageLibraryOpen
+                ? "bg-slate-200/80 text-slate-950 dark:bg-white/[0.08] dark:text-white"
+                : "text-slate-600 hover:bg-slate-200/50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.05] dark:hover:text-white"
+            }`}
+          >
+            <span className="flex items-center gap-2.5 min-w-0">
+              <Wrench size={15} className="text-cyan-500 shrink-0" />
+              <span className={`truncate ${collapsed ? "sm:hidden" : ""}`}>Tools</span>
+            </span>
+            <ChevronDown
+              size={13}
+              className={`text-slate-400 transition-transform duration-150 shrink-0 ${
+                collapsed ? "sm:hidden" : ""
+              } ${toolsMenuOpen ? "rotate-180" : ""}`}
+            />
+          </button>
+
+          <AnimatePresence>
+            {toolsMenuOpen && !collapsed && (
+              <motion.div
+                initial={{ opacity: 0, y: -4, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -4, scale: 0.98 }}
+                transition={{ duration: 0.12 }}
+                role="menu"
+                aria-label="Tools menu"
+                className="mt-1.5 w-full rounded-xl border border-slate-200/90 bg-white p-1 shadow-lg dark:border-slate-800 dark:bg-[#141722] space-y-0.5"
+              >
+                {[
+                  { label: "Research", title: "Deep Multi-Source Web Research", Icon: Sparkles, color: "text-cyan-500", active: researchOpen, onClick: () => setResearchOpen(true) },
+                  { label: "Knowledge", title: "Document Knowledge Base & Semantic Search", Icon: Database, color: "text-indigo-500", active: knowledgeOpen, onClick: () => setKnowledgeOpen(true) },
+                  { label: "Workflows", title: "Visual AI Workflow Builder", Icon: Network, color: "text-purple-500", active: workflowOpen, onClick: () => setWorkflowOpen(true) },
+                  { label: "Connectors", title: "Connected Apps & Integrations", Icon: Link2, color: "text-emerald-500", active: connectorsOpen, onClick: () => setConnectorsOpen(true) },
+                  { label: "Studio", title: "AI Image Studio (Standard & Classic Modes)", Icon: Palette, color: "text-purple-500", active: imageStudioOpen, onClick: () => setImageStudioOpen(true) },
+                  { label: "Gallery", title: "Image Library & Generation History", Icon: FolderOpen, color: "text-cyan-500", active: imageLibraryOpen, onClick: () => setImageLibraryOpen(true) },
+                  { label: "Prompts", title: "Open Prompt Library", Icon: BookOpen, color: "text-amber-500", active: promptLibraryOpen, onClick: () => setPromptLibraryOpen(true) },
+                ].map(({ label, title, Icon, color, active, onClick }) => (
+                  <button
+                    key={label}
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      onClick();
+                      setToolsMenuOpen(false);
+                      if (window.innerWidth < 640) {
+                        setSidebarOpen(false);
+                      }
+                    }}
+                    title={title}
+                    className={`flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors cursor-pointer ${
+                      active
+                        ? "bg-cyan-500/10 text-cyan-700 dark:text-cyan-300"
+                        : "text-slate-700 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-white/[0.06]"
+                    }`}
+                  >
+                    <Icon size={15} className={`${color} shrink-0`} />
+                    <span className="truncate">{label}</span>
+                  </button>
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </nav>
+
+        {/* History List (Hidden when collapsed on desktop) */}
+        <div className={`flex-1 overflow-y-auto px-2.5 py-3 ${collapsed ? "sm:hidden" : ""}`}>
           {chats.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
               <MessageSquare size={24} className="text-slate-300 dark:text-slate-700 mb-2 stroke-[1.5]" />
@@ -891,27 +968,27 @@ function highlightMatch(text: string, query: string) {
         </div>
 
         {/* Bottom User / Profile Area */}
-        <div className="border-t border-slate-200/70 p-3 dark:border-slate-800/70">
-          <div className="flex items-center justify-between rounded-xl bg-slate-100/80 p-2 dark:bg-[#12151e]/80">
-            <div className="flex items-center gap-2.5 min-w-0">
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-[11px] font-semibold text-white dark:bg-white dark:text-slate-950">
+        <div className={`border-t border-slate-200/70 p-2.5 dark:border-slate-800/70 ${collapsed ? "sm:mt-auto sm:px-2" : ""}`}>
+          <div className={`flex items-center ${collapsed ? "sm:flex-col sm:gap-2 sm:justify-center" : "justify-between"} rounded-xl px-2 py-1.5 hover:bg-slate-200/40 dark:hover:bg-white/[0.03] transition`}>
+            <div className={`flex items-center gap-2.5 min-w-0 ${collapsed ? "sm:hidden" : ""}`}>
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-cyan-600 text-[11px] font-semibold text-white dark:bg-cyan-500 dark:text-slate-950">
                 U
               </div>
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold text-slate-800 dark:text-slate-200 leading-tight">
                   User Workspace
                 </p>
-                <p className="text-[10px] text-cyan-600 dark:text-cyan-400 font-medium">
+                <p className="text-[10px] text-cyan-600 dark:text-cyan-400 font-medium truncate">
                   {currentProject ? currentProject.name : "Free Tier"}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className={`flex items-center gap-1 ${collapsed ? "sm:flex-col" : ""}`}>
               <button
                 type="button"
                 onClick={() => setAdminOpen(true)}
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition cursor-pointer"
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-200 transition cursor-pointer"
                 title="Enterprise Admin Dashboard"
                 aria-label="Admin Dashboard"
               >
@@ -920,7 +997,7 @@ function highlightMatch(text: string, query: string) {
               <button
                 type="button"
                 onClick={() => setSettingsOpen(true)}
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-slate-800 dark:hover:text-slate-200 transition cursor-pointer"
+                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-200 transition cursor-pointer"
                 title="Workspace Settings"
                 aria-label="Workspace Settings"
               >
