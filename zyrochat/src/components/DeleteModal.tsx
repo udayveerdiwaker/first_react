@@ -1,6 +1,7 @@
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
 import { AlertTriangle } from "lucide-react";
+import { useModalA11y } from "../hooks/useModalA11y";
 
 interface DeleteModalProps {
   onClose: () => void;
@@ -14,13 +15,15 @@ interface DeleteModalProps {
 export default function DeleteModal({ onClose, onConfirm, chatTitle }: DeleteModalProps) {
   if (typeof document === "undefined") return null;
 
+  useModalA11y(true, onClose);
+
   return createPortal(
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.18 }}
-      className="fixed inset-0 z-modal flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-modal-backdrop flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <motion.div
@@ -28,7 +31,7 @@ export default function DeleteModal({ onClose, onConfirm, chatTitle }: DeleteMod
         animate={{ scale: 1, opacity: 1, y: 0 }}
         exit={{ scale: 0.94, opacity: 0, y: 10 }}
         transition={{ type: "spring", bounce: 0.15, duration: 0.25 }}
-        className="w-full max-w-[min(380px,calc(100vw-32px))] rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xl dark:border-slate-800 dark:bg-[#12151e]"
+        role="dialog" aria-modal="true" aria-label="Delete conversation confirmation" className="relative z-modal w-full max-w-[min(380px,calc(100vw-32px))] rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-2xl dark:border-slate-800 dark:bg-[#12151e]"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center gap-3 mb-4">

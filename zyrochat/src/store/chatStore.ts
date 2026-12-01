@@ -1,4 +1,6 @@
 import { getBackendUrl } from "../utils/backendUrl";
+import { authFetch } from "../utils/csrf";
+import { GuestLimitError, emitGuestLimitReached } from "../context/GuestTrialContext";
 /**
  * Normalizes chat data to ensure consistency.
  *
@@ -21,15 +23,82 @@ function normalizeChats(chats: any[] = []) {
   }));
 }
 
-/**
- * Retrieves all saved chats from browser localStorage safely.
- * Handles corrupt data or parse errors without crashing the app.
- *
- * @returns Array of all saved chat objects
- */
-export function getChats() {
+export type ChatStorageScope =
+  | { type: "user"; userId: string }
+  | { type: "guest"; guestId: string }
+  | null;
+
+let activeChatStorageScope: ChatStorageScope = null;
+
+export function setActiveChatStorageScope(scope: ChatStorageScope): void {
+  activeChatStorageScope = scope;
+}
+
+export function getActiveChatStorageScope(): ChatStorageScope {
+  return activeChatStorageScope;
+}
+
+export function getScopedChatsKey(scope: ChatStorageScope = activeChatStorageScope): string | null {
+  if (!scope) return null;
+  if (scope.type === "user" && scope.userId) {
+    return `zyrochat-chats-user-${scope.userId}`;
+  }
+  if (scope.type === "guest" && scope.guestId) {
+    return `zyrochat-chats-guest-${scope.guestId}`;
+  }
+  return null;
+}
+
+export function clearLegacySharedChatsKey(): void {
+  if (typeof window === "undefined" || !window.localStorage) return;
   try {
-    const raw = localStorage.getItem("chats");
+    localStorage.removeItem("chats");
+  } catch {}
+}
+
+/**
+ * Targeted cleanup for authenticated user logout or session expiry.
+ * Never calls localStorage.clear() so theme, cookie consent, and Admin Panel state remain intact.
+ */
+export function clearUserScopedStorage(userId?: string | null): void {
+  if (typeof window === "undefined" || !window.localStorage) return;
+  try {
+    localStorage.removeItem("chats");
+    if (userId) {
+      localStorage.removeItem(`zyrochat-chats-user-${userId}`);
+    }
+    localStorage.removeItem("zyrochat-projects");
+    localStorage.removeItem("zyrochat-active-project");
+    localStorage.removeItem("zyrochat-memories");
+    localStorage.removeItem("zyrochat-custom-prompts");
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith("zyrochat-draft-") || (!userId && k.startsWith("zyrochat-chats-user-")))) {
+        localStorage.removeItem(k);
+      }
+    }
+  } catch {}
+}
+
+export function clearGuestScopedStorage(guestId?: string | null): void {
+  if (typeof window === "undefined" || !window.localStorage) return;
+  try {
+    localStorage.removeItem("chats");
+    if (guestId) {
+      localStorage.removeItem(`zyrochat-chats-guest-${guestId}`);
+    }
+  } catch {}
+}
+
+/**
+ * Retrieves all saved chats from scoped browser localStorage safely.
+ * Never reads from an unscoped shared "chats" key.
+ */
+export function getChats(scope: ChatStorageScope = activeChatStorageScope) {
+  try {
+    const key = getScopedChatsKey(scope);
+    if (!key) return [];
+    const raw = localStorage.getItem(key);
     if (!raw) return [];
     const chats = JSON.parse(raw);
     return Array.isArray(chats) ? normalizeChats(chats) : [];
@@ -66,11 +135,13 @@ function sanitizeChatsForStorage(chats: any[]): any[] {
  *
  * @param chats - Array of chat objects to save
  */
-export function saveChats(chats: any) {
+export function saveChats(chats: any, scope: ChatStorageScope = activeChatStorageScope) {
+  const key = getScopedChatsKey(scope);
+  if (!key) return;
   const normalized = normalizeChats(chats);
 
   try {
-    localStorage.setItem("chats", JSON.stringify(normalized));
+    localStorage.setItem(key, JSON.stringify(normalized));
   } catch (err: any) {
     // Quota exceeded: retry with sanitized attachments
     if (
@@ -81,13 +152,13 @@ export function saveChats(chats: any) {
       console.warn("LocalStorage quota exceeded. Sanitizing attachment data to preserve chats...");
       try {
         const sanitized = sanitizeChatsForStorage(normalized);
-        localStorage.setItem("chats", JSON.stringify(sanitized));
+        localStorage.setItem(key, JSON.stringify(sanitized));
       } catch (retryErr) {
         // Extreme fallback: retain only the latest 50 conversations
         console.error("Critical storage limit reached. Retaining recent 50 chats.", retryErr);
         try {
           const recentChats = sanitizeChatsForStorage(normalized.slice(0, 50));
-          localStorage.setItem("chats", JSON.stringify(recentChats));
+          localStorage.setItem(key, JSON.stringify(recentChats));
         } catch (finalErr) {
           console.error("Unable to persist to localStorage:", finalErr);
         }
@@ -156,7 +227,7 @@ export async function saveMessageToServer(msg: {
   imageGeneration?: any;
 }): Promise<any> {
   try {
-    const res = await fetch(`${BACKEND_BASE}/api/chat/messages`, {
+    const res = await authFetch(`${BACKEND_BASE}/api/chat/messages`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(msg),
@@ -196,7 +267,7 @@ export async function generateImageApi(
   },
   signal?: AbortSignal
 ): Promise<any> {
-  const res = await fetch(`${BACKEND_BASE}/api/images/generate`, {
+  const res = await authFetch(`${BACKEND_BASE}/api/images/generate`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -204,6 +275,19 @@ export async function generateImageApi(
   });
   if (!res.ok) {
     const err = await res.json().catch(() => null);
+    if (
+      res.status === 403 &&
+      (err?.code === "GUEST_LIMIT_REACHED" || err?.code === "GUEST_TRIAL_EXPIRED")
+    ) {
+      emitGuestLimitReached(err);
+      throw new GuestLimitError(
+        err?.error ||
+          "You've reached your free guest limit. Create a free ZyroChat account to continue using AI Chat and Image Generation.",
+        err.code,
+        err.limitType,
+        err.guestUsage
+      );
+    }
     throw new Error(err?.error || "Image generation request failed");
   }
   return await res.json();
@@ -214,7 +298,7 @@ export async function generateImageApi(
  */
 export async function fetchImageConfigApi(): Promise<any> {
   try {
-    const res = await fetch(`${BACKEND_BASE}/api/images/config`);
+    const res = await authFetch(`${BACKEND_BASE}/api/images/config`);
     if (!res.ok) return null;
     const data = await res.json().catch(() => null);
     return data?.config || data || null;
@@ -231,7 +315,7 @@ export async function enhancePromptApi(payload: {
   style?: string;
   mode?: string;
 }): Promise<any> {
-  const res = await fetch(`${BACKEND_BASE}/api/images/enhance-prompt`, {
+  const res = await authFetch(`${BACKEND_BASE}/api/images/enhance-prompt`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -250,6 +334,7 @@ export async function fetchImageHistoryApi(params?: {
   search?: string;
   model?: string;
   aspectRatio?: string;
+  page?: number;
   limit?: number;
   offset?: number;
 }): Promise<any> {
@@ -257,10 +342,11 @@ export async function fetchImageHistoryApi(params?: {
   if (params?.search) query.append("search", params.search);
   if (params?.model) query.append("model", params.model);
   if (params?.aspectRatio) query.append("aspectRatio", params.aspectRatio);
+  if (params?.page) query.append("page", String(params.page));
   if (params?.limit) query.append("limit", String(params.limit));
   if (params?.offset) query.append("offset", String(params.offset));
 
-  const res = await fetch(`${BACKEND_BASE}/api/images/history?${query.toString()}`);
+  const res = await authFetch(`${BACKEND_BASE}/api/images/history?${query.toString()}`);
   if (!res.ok) {
     throw new Error("Failed to load image history");
   }
@@ -275,13 +361,26 @@ export async function createVariationApi(payload: {
   variationStrength?: "subtle" | "strong";
   promptModifier?: string;
 }): Promise<any> {
-  const res = await fetch(`${BACKEND_BASE}/api/images/variations`, {
+  const res = await authFetch(`${BACKEND_BASE}/api/images/variations`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
   });
   if (!res.ok) {
     const err = await res.json().catch(() => null);
+    if (
+      res.status === 403 &&
+      (err?.code === "GUEST_LIMIT_REACHED" || err?.code === "GUEST_TRIAL_EXPIRED")
+    ) {
+      emitGuestLimitReached(err);
+      throw new GuestLimitError(
+        err?.error ||
+          "You've reached your free guest limit. Create a free ZyroChat account to continue using AI Chat and Image Generation.",
+        err.code,
+        err.limitType,
+        err.guestUsage
+      );
+    }
     throw new Error(err?.error || "Failed to create variation");
   }
   return await res.json();
@@ -291,7 +390,7 @@ export async function createVariationApi(payload: {
  * Deletes an image record
  */
 export async function deleteImageApi(id: string): Promise<any> {
-  const res = await fetch(`${BACKEND_BASE}/api/images/${encodeURIComponent(id)}`, {
+  const res = await authFetch(`${BACKEND_BASE}/api/images/${encodeURIComponent(id)}`, {
     method: "DELETE",
   });
   if (!res.ok) {
@@ -305,7 +404,7 @@ export async function deleteImageApi(id: string): Promise<any> {
  */
 export async function cancelImageApi(id: string): Promise<any> {
   try {
-    const res = await fetch(`${BACKEND_BASE}/api/images/cancel/${encodeURIComponent(id)}`, {
+    const res = await authFetch(`${BACKEND_BASE}/api/images/cancel/${encodeURIComponent(id)}`, {
       method: "POST",
     });
     if (!res.ok) return null;
@@ -320,7 +419,7 @@ export async function cancelImageApi(id: string): Promise<any> {
  */
 export async function fetchImageStatusApi(id: string): Promise<any> {
   try {
-    const res = await fetch(`${BACKEND_BASE}/api/images/status/${encodeURIComponent(id)}`);
+    const res = await authFetch(`${BACKEND_BASE}/api/images/status/${encodeURIComponent(id)}`);
     if (!res.ok) return null;
     const data = await res.json().catch(() => null);
     return data?.imageGeneration || null;
@@ -340,7 +439,7 @@ export async function syncConversationToServer(conv: {
   branchedFromMessageId?: string;
 }): Promise<any> {
   try {
-    const res = await fetch(`${BACKEND_BASE}/api/chat/conversations`, {
+    const res = await authFetch(`${BACKEND_BASE}/api/chat/conversations`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(conv),
@@ -359,7 +458,7 @@ export async function syncConversationToServer(conv: {
  */
 export async function fetchActiveGeneration(conversationId: string): Promise<any> {
   try {
-    const res = await fetch(
+    const res = await authFetch(
       `${BACKEND_BASE}/api/chat/generations/active?conversationId=${encodeURIComponent(conversationId)}`
     );
     if (!res.ok) return null;
@@ -375,7 +474,7 @@ export async function fetchActiveGeneration(conversationId: string): Promise<any
  */
 export async function fetchConversationFromServer(id: string): Promise<any> {
   try {
-    const res = await fetch(`${BACKEND_BASE}/api/chat/conversations/${encodeURIComponent(id)}`);
+    const res = await authFetch(`${BACKEND_BASE}/api/chat/conversations/${encodeURIComponent(id)}`);
     if (!res.ok) return null;
     return await res.json();
   } catch {
@@ -388,29 +487,69 @@ export async function fetchConversationFromServer(id: string): Promise<any> {
  */
 export async function fetchConversationsFromServer(): Promise<any[]> {
   try {
-    const res = await fetch(`${BACKEND_BASE}/api/chat/conversations`);
-    if (!res.ok) return getChats();
+    const res = await authFetch(`${BACKEND_BASE}/api/chat/conversations`);
+    if (!res.ok) return [];
     const data = await res.json();
     if (data?.success && Array.isArray(data.conversations)) {
       return data.conversations;
     }
-    return getChats();
+    return [];
   } catch {
-    return getChats();
+    return [];
   }
 }
 
 /**
- * Clears all conversations from server database
+ * Clears all conversations from server database for the authenticated user.
  */
-export async function clearAllConversationsFromServer(): Promise<boolean> {
+export async function clearAllConversationsFromServer(): Promise<{
+  success: boolean;
+  error?: string;
+}> {
   try {
-    const res = await fetch(`${BACKEND_BASE}/api/chat/conversations`, {
+    const res = await authFetch(`${BACKEND_BASE}/api/chat/conversations`, {
       method: "DELETE",
     });
-    return res.ok;
-  } catch {
-    return false;
+    if (!res.ok) {
+      const payload = await res.json().catch(() => null);
+      return {
+        success: false,
+        error: payload?.error || `Failed to clear conversations (HTTP ${res.status})`,
+      };
+    }
+    return { success: true };
+  } catch (err: any) {
+    return {
+      success: false,
+      error: err?.message || "Network error while clearing conversations",
+    };
+  }
+}
+
+/**
+ * Deletes a single conversation from server database.
+ */
+export async function deleteConversationFromServer(id: string): Promise<{
+  success: boolean;
+  error?: string;
+}> {
+  try {
+    const res = await authFetch(`${BACKEND_BASE}/api/chat/conversations/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    if (!res.ok && res.status !== 404) {
+      const payload = await res.json().catch(() => null);
+      return {
+        success: false,
+        error: payload?.error || `Failed to delete conversation (HTTP ${res.status})`,
+      };
+    }
+    return { success: true };
+  } catch (err: any) {
+    return {
+      success: false,
+      error: err?.message || "Network error while deleting conversation",
+    };
   }
 }
 

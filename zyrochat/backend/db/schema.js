@@ -568,6 +568,13 @@ function getInitialSeedData() {
     artifact_versions: [],
     generations: [],
     system_errors: [],
+    user_sessions: [],
+    email_verification_tokens: [],
+    password_reset_tokens: [],
+    user_two_factor_auth: [],
+    user_recovery_codes: [],
+    login_history: [],
+    security_audit_logs: [],
   };
 }
 

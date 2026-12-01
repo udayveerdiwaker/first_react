@@ -6,6 +6,8 @@
   "scripts": {
     "start": "node index.js",
     "dev": "node --watch index.js",
+    "create-admin": "node scripts/createAdmin.js",
+    "reset-admin-password": "node scripts/createAdmin.js --reset-password",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
@@ -17,7 +19,10 @@
     "dotenv": "^17.3.1",
     "express": "^5.2.1",
     "jszip": "^3.10.2",
+    "mysql2": "^3.24.6",
+    "nodemailer": "^10.6.1",
     "openai": "^6.32.0",
+    "qrcode": "^1.5.4",
     "sharp": "^0.35.4",
     "xlsx": "^0.18.5"
   }

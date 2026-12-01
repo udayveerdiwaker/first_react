@@ -12,6 +12,7 @@ import {
   MessageSquare,
 } from "lucide-react";
 import AntigravityLogo from "./AntigravityLogo";
+import { useModalA11y } from "../hooks/useModalA11y";
 
 interface ShareModalProps {
   chat: {
@@ -109,13 +110,15 @@ export default function ShareModal({ chat, onClose }: ShareModalProps) {
 
   if (typeof document === "undefined") return null;
 
+  useModalA11y(true, onClose);
+
   return createPortal(
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.16 }}
-      className="fixed inset-0 z-modal flex items-center justify-center bg-slate-950/70 p-2 sm:p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-modal-backdrop flex items-center justify-center bg-slate-950/70 p-3 sm:p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <motion.div
@@ -123,7 +126,7 @@ export default function ShareModal({ chat, onClose }: ShareModalProps) {
         animate={{ scale: 1, opacity: 1, y: 0 }}
         exit={{ scale: 0.95, opacity: 0, y: 10 }}
         transition={{ type: "spring", bounce: 0.1, duration: 0.25 }}
-        className="flex max-h-[min(90vh,90dvh)] w-full max-w-[min(512px,calc(100vw-20px))] flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xl dark:border-slate-800 dark:bg-[#11141d]"
+        role="dialog" aria-modal="true" aria-label="Share Conversation" className="relative z-modal flex max-h-[min(90vh,90dvh)] w-full max-w-[min(512px,calc(100vw-24px))] flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xl dark:border-slate-800 dark:bg-[#11141d]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

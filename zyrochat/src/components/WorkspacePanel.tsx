@@ -36,6 +36,7 @@ import {
 } from "../utils/exportEngine";
 import { EXTENSION_TO_MIME_MAP } from "../utils/artifactConfig";
 import MarkdownRenderer from "./MarkdownRenderer";
+import DataPagination from "./common/DataPagination";
 
 interface WorkspacePanelProps {
   artifact: WorkspaceArtifact | null;
@@ -69,11 +70,14 @@ export default function WorkspacePanel({
 
   // Download Center Menu
   const [downloadMenuOpen, setDownloadMenuOpen] = useState(false);
+  const [csvPage, setCsvPage] = useState(1);
+  const [csvPerPage, setCsvPerPage] = useState(10);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (initialArtifact) {
+      setCsvPage(1);
       setCurrentArtifact(initialArtifact);
       setContent(initialArtifact.content);
       const lang = (initialArtifact.language || "").toLowerCase();
@@ -787,28 +791,51 @@ export default function WorkspacePanel({
         {activeTab === "data" && (
           <div className="h-full overflow-auto p-4 bg-white dark:bg-[#0c0e15]">
             {lang === "csv" ? (
-              <table className="min-w-full border-collapse text-left text-xs border border-slate-200 dark:border-slate-800">
-                <thead>
-                  <tr className="bg-slate-100 dark:bg-slate-800">
-                    {lines[0]?.split(",").map((h, i) => (
-                      <th key={i} className="border border-slate-200 dark:border-slate-800 p-2 font-bold">
-                        {h.trim()}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {lines.slice(1).map((row, rIdx) => (
-                    <tr key={rIdx} className="even:bg-slate-50 dark:even:bg-slate-900/40">
-                      {row.split(",").map((cell, cIdx) => (
-                        <td key={cIdx} className="border border-slate-200 dark:border-slate-800 p-2 text-slate-600 dark:text-slate-300">
-                          {cell.trim()}
-                        </td>
-                      ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+              (() => {
+                const dataRows = lines.slice(1).filter((r) => r.trim().length > 0);
+                const totalRows = dataRows.length;
+                const totalPages = Math.max(1, Math.ceil(totalRows / csvPerPage));
+                const safePage = Math.min(csvPage, totalPages);
+                const pageRows = dataRows.slice((safePage - 1) * csvPerPage, safePage * csvPerPage);
+                return (
+                  <div className="space-y-3">
+                    <table className="min-w-full border-collapse text-left text-xs border border-slate-200 dark:border-slate-800">
+                      <thead>
+                        <tr className="bg-slate-100 dark:bg-slate-800">
+                          {lines[0]?.split(",").map((h, i) => (
+                            <th key={i} className="border border-slate-200 dark:border-slate-800 p-2 font-bold">
+                              {h.trim()}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {pageRows.map((row, rIdx) => (
+                          <tr key={rIdx} className="even:bg-slate-50 dark:even:bg-slate-900/40">
+                            {row.split(",").map((cell, cIdx) => (
+                              <td key={cIdx} className="border border-slate-200 dark:border-slate-800 p-2 text-slate-600 dark:text-slate-300">
+                                {cell.trim()}
+                              </td>
+                            ))}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    <DataPagination
+                      currentPage={safePage}
+                      totalPages={totalPages}
+                      totalRecords={totalRows}
+                      perPage={csvPerPage}
+                      onPageChange={setCsvPage}
+                      onPerPageChange={(n) => {
+                        setCsvPerPage(n);
+                        setCsvPage(1);
+                      }}
+                      itemLabel="rows"
+                    />
+                  </div>
+                );
+              })()
             ) : (
               <pre className="font-mono text-xs text-slate-300 bg-[#0a0c10] p-4 rounded-xl overflow-auto h-full">
                 {(() => {

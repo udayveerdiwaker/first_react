@@ -28,6 +28,8 @@ import {
 import { motion, AnimatePresence } from "framer-motion";
 import type { AspectRatioOption } from "./ImageGenerationToggle";
 import type { ImageGenerationInfo, ImageStudioConfig } from "../agent/types";
+import { useNotification } from "../context/NotificationContext";
+import { useGuestTrial, GuestLimitError } from "../context/GuestTrialContext";
 import {
   generateImageApi,
   fetchImageConfigApi,
@@ -157,6 +159,8 @@ export default function ImageStudioModal({
   onOpenLibrary,
   onInsertToChat,
 }: ImageStudioModalProps) {
+  const { confirm, notify } = useNotification();
+  const { refreshGuestUsage } = useGuestTrial();
   // Mode selection: Standard vs Classic
   const [studioMode, setStudioMode] = useState<"standard" | "classic">("standard");
   const [guideOpen, setGuideOpen] = useState(false);
@@ -382,7 +386,12 @@ export default function ImageStudioModal({
       if (imageGen) {
         setCurrentGeneration(imageGen);
       }
+      void refreshGuestUsage();
     } catch (err: any) {
+      if (err instanceof GuestLimitError) {
+        onClose();
+        return;
+      }
       setGenerationError(err.message || "Failed to generate image");
     } finally {
       setIsGenerating(false);
@@ -436,7 +445,12 @@ export default function ImageStudioModal({
       if (imageGen) {
         setCurrentGeneration(imageGen);
       }
+      void refreshGuestUsage();
     } catch (err: any) {
+      if (err instanceof GuestLimitError) {
+        onClose();
+        return;
+      }
       setGenerationError(err.message || "Failed to create variation");
     } finally {
       setIsGenerating(false);
@@ -445,12 +459,19 @@ export default function ImageStudioModal({
 
   // Delete Action
   const handleDeleteImage = async (id: string) => {
-    if (confirm("Are you sure you want to delete this generated image?")) {
+    const ok = await confirm({
+      title: "Delete Generated Image",
+      message: "Are you sure you want to delete this generated image?",
+      confirmLabel: "Delete",
+      variant: "danger",
+    });
+    if (ok) {
       try {
         await deleteImageApi(id);
         setCurrentGeneration(null);
+        notify({ type: "success", message: "Image deleted." });
       } catch (err: any) {
-        alert(err.message || "Failed to delete");
+        notify({ type: "error", message: err.message || "Failed to delete" });
       }
     }
   };
@@ -527,7 +548,7 @@ export default function ImageStudioModal({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-modal-backdrop flex items-center justify-center p-2 sm:p-3 md:p-5 bg-black/85 backdrop-blur-md overflow-y-auto"
+      className="fixed inset-0 z-modal-backdrop flex items-center justify-center p-0 sm:p-3 md:p-5 bg-black/85 backdrop-blur-md overflow-y-auto"
       onClick={(e) => {
         if (e.target === e.currentTarget && !lightboxOpen && !guideOpen) onClose();
       }}
@@ -541,31 +562,41 @@ export default function ImageStudioModal({
         exit={{ opacity: 0, scale: 0.96, y: 16 }}
         transition={{ duration: 0.2 }}
         onClick={(e) => e.stopPropagation()}
-        className="relative w-full max-w-5xl my-auto bg-[#0d141e] border border-white/10 rounded-2xl sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col max-h-[88vh] sm:max-h-[90vh] z-modal text-white"
+        className="relative w-full max-w-5xl my-auto bg-[#0d141e] border-0 sm:border border-white/10 rounded-none sm:rounded-3xl shadow-2xl overflow-hidden flex flex-col h-[100dvh] sm:h-auto sm:max-h-[88vh] z-modal text-white"
       >
         {/* Top Header */}
-        <div className="flex items-center justify-between px-4 sm:px-5 py-2.5 sm:py-3 border-b border-white/10 bg-[#090f17]/90 backdrop-blur-md">
-          <div className="flex items-center gap-3">
-            <div className="p-2 sm:p-2.5 rounded-xl bg-gradient-to-tr from-purple-600/30 to-cyan-500/30 border border-purple-500/30 text-purple-400 shrink-0">
-              <Sparkles className="w-5 h-5 text-purple-400" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h2 id="image-studio-title" className="text-base sm:text-lg font-bold tracking-wide text-white">
-                  AI Image Studio
-                </h2>
-                <span className="hidden sm:inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-900/60 border border-purple-500/30 text-purple-300">
-                  Flux.1 Pro Canvas
-                </span>
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5 px-3.5 sm:px-5 py-2.5 sm:py-3 border-b border-white/10 bg-[#090f17]/90 backdrop-blur-md shrink-0">
+          <div className="flex items-center justify-between gap-2 min-w-0">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="p-2 rounded-xl bg-gradient-to-tr from-purple-600/30 to-cyan-500/30 border border-purple-500/30 text-purple-400 shrink-0">
+                <Sparkles className="w-4 h-4 sm:w-5 sm:h-5 text-purple-400" />
               </div>
-              <p className="text-xs text-gray-400 hidden sm:block">
-                Create high-fidelity neural artwork with beginner-friendly presets or advanced classic controls
-              </p>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                  <h2 id="image-studio-title" className="text-sm sm:text-lg font-bold tracking-wide text-white truncate">
+                    AI Image Studio
+                  </h2>
+                  <span className="hidden md:inline-block px-2 py-0.5 rounded-full text-[10px] font-semibold bg-purple-900/60 border border-purple-500/30 text-purple-300 shrink-0">
+                    Flux.1 Pro Canvas
+                  </span>
+                </div>
+                <p className="text-xs text-gray-400 hidden sm:block truncate">
+                  Create high-fidelity neural artwork with beginner-friendly presets or advanced classic controls
+                </p>
+              </div>
             </div>
+            <button
+              type="button"
+              onClick={onClose}
+              className="sm:hidden p-2 text-gray-400 hover:text-white rounded-xl hover:bg-white/10 transition-colors cursor-pointer shrink-0"
+              aria-label="Close studio"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
 
           {/* Mode Switcher Tabs & Tools */}
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             {/* Bilingual Guide Language Switcher */}
             <div className="flex items-center p-0.5 bg-white/5 border border-white/10 rounded-xl">
               <button
@@ -642,7 +673,7 @@ export default function ImageStudioModal({
             <button
               type="button"
               onClick={onClose}
-              className="p-2 text-gray-400 hover:text-white rounded-xl hover:bg-white/10 transition-colors cursor-pointer"
+              className="hidden sm:inline-flex p-2 text-gray-400 hover:text-white rounded-xl hover:bg-white/10 transition-colors cursor-pointer"
               aria-label="Close studio"
             >
               <X className="w-5 h-5" />
@@ -651,12 +682,12 @@ export default function ImageStudioModal({
         </div>
 
         {/* Studio Content Grid */}
-        <div className="flex-1 overflow-y-auto p-3.5 sm:p-4 md:p-5 grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+        <div className="flex-1 overflow-y-auto overflow-x-hidden p-3 sm:p-4 md:p-5 grid grid-cols-1 lg:grid-cols-12 gap-3.5 sm:gap-5">
           {/* Left Column: Composer & Parameters (7 cols) */}
-          <div className="lg:col-span-7 flex flex-col gap-3.5 sm:gap-4">
+          <div className="lg:col-span-7 min-w-0 flex flex-col gap-3.5 sm:gap-4">
             {/* Prompt Composer Card */}
             <div className="p-3.5 sm:p-4 rounded-xl sm:rounded-2xl bg-[#111923] border border-white/10 flex flex-col gap-2.5 sm:gap-3 shadow-md">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <label className="text-xs font-semibold text-gray-200 flex items-center gap-1.5">
                   <span>Prompt Description</span>
                   <span className="text-red-400">*</span>
@@ -666,7 +697,7 @@ export default function ImageStudioModal({
                     textHi="Image mein kya hona chahiye, lighting aur background kaisa ho detail mein likhein. Naye ideas ke liye Enhance Prompt dabayein."
                   />
                 </label>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                   {prompt.length > 0 && (
                     <button
                       type="button"
@@ -719,12 +750,12 @@ export default function ImageStudioModal({
                     exit={{ opacity: 0, height: 0 }}
                     className="p-3.5 rounded-xl bg-purple-950/40 border border-purple-500/40 flex flex-col gap-2 overflow-hidden shadow-sm"
                   >
-                    <div className="flex items-center justify-between">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="text-xs font-semibold text-purple-300 flex items-center gap-1.5">
                         <Sparkles className="w-3.5 h-3.5 text-purple-400" />
                         Enhanced Prompt Preview
                       </span>
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                         <button
                           type="button"
                           onClick={applyEnhancedPrompt}
@@ -787,7 +818,7 @@ export default function ImageStudioModal({
                     {DEFAULT_ASPECT_RATIOS.find((r) => r.id === aspectRatio)?.resLabel || "1024×1024"}
                   </span>
                 </label>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2" role="listbox">
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2" role="listbox">
                   {DEFAULT_ASPECT_RATIOS.map((item) => {
                     const isSelected = aspectRatio === item.id;
                     return (
@@ -1143,8 +1174,8 @@ export default function ImageStudioModal({
           </div>
 
           {/* Right Column: Output Gallery & Previews (5 cols) */}
-          <div className="lg:col-span-5 flex flex-col gap-4">
-            <div className="p-4 sm:p-5 rounded-2xl bg-[#111923] border border-white/10 flex-1 flex flex-col min-h-[420px] shadow-md">
+          <div className="lg:col-span-5 min-w-0 flex flex-col gap-4">
+            <div className="p-3.5 sm:p-5 rounded-2xl bg-[#111923] border border-white/10 flex-1 flex flex-col min-h-[240px] lg:min-h-[420px] shadow-md">
               <div className="flex items-center justify-between pb-3 border-b border-white/10">
                 <span className="text-xs font-bold text-gray-200 flex items-center gap-1.5">
                   <Eye className="w-3.5 h-3.5 text-purple-400" />
@@ -1521,7 +1552,7 @@ export default function ImageStudioModal({
                   <span className="truncate max-w-[70%]">
                     "{galleryItems[lightboxIndex].prompt}"
                   </span>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                     <button
                       type="button"
                       onClick={() => handleUseAsReference(galleryItems[lightboxIndex].imageUrl)}

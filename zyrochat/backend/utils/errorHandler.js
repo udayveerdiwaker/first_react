@@ -61,7 +61,9 @@ function handleApiError(
       : "INTERNAL_SERVER_ERROR");
 
   const userMessage =
-    typeof customUserMessage === "string" && customUserMessage.trim()
+    err?.code === "DB_UNAVAILABLE" && typeof err?.message === "string" && err.message.trim()
+      ? err.message
+      : typeof customUserMessage === "string" && customUserMessage.trim()
       ? customUserMessage
       : "Something went wrong. Please try again.";
 

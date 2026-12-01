@@ -14,7 +14,14 @@ const { logAudit } = require("../services/auditService");
  */
 router.get("/", (req, res) => {
   const workspaceId = req.query.workspaceId || "ws-default";
-  const workflows = db.table("workflows").find({ workspaceId });
+  const userId = req.user?.id;
+  const isAdmin = req.user?.role === "admin";
+  const workflows = db.table("workflows").find((wf) => {
+    if (wf.workspaceId !== workspaceId) return false;
+    if (isAdmin || !userId) return true;
+    const owner = wf.userId || wf.createdBy;
+    return !owner || String(owner) === String(userId);
+  });
   res.json({ workflows });
 });
 
@@ -36,6 +43,7 @@ router.post("/", (req, res) => {
     nodes,
     edges,
     status: "active",
+    userId: req.user?.id || "usr-admin",
     createdBy: req.user?.id || "usr-admin",
   });
 
@@ -98,6 +106,7 @@ router.post("/:id/duplicate", (req, res) => {
     nodes: original.nodes,
     edges: original.edges,
     status: "draft",
+    userId: req.user?.id || "usr-admin",
     createdBy: req.user?.id || "usr-admin",
   });
 

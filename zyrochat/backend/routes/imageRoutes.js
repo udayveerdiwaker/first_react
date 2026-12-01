@@ -7,6 +7,9 @@ const path = require("path");
 const fs = require("fs");
 const router = express.Router();
 const imageGenerationService = require("../services/imageGenerationService");
+const activityService = require("../services/activityService");
+const guestSessionStore = require("../services/guestSessionStore");
+const { parsePaginationParams, buildPaginationMeta } = require("../utils/pagination");
 
 let sharp = null;
 try {
@@ -99,7 +102,21 @@ router.post("/generate", async (req, res) => {
   }
 
   try {
-    const userId = req.user?.id || "usr-admin";
+    if (req.isGuest) {
+      const quota = guestSessionStore.checkGuestQuota(req.guestSession, "image");
+      if (!quota.allowed) {
+        return res.status(403).json({
+          success: false,
+          code: quota.code,
+          limitType: quota.limitType,
+          error: quota.message,
+          guestUsage: quota.guestUsage,
+        });
+      }
+    }
+
+    const userId = req.isGuest ? req.guestSession.id : (req.user?.id || "usr-admin");
+    const effectiveOutputCount = req.isGuest ? 1 : outputCount;
     const result = await imageGenerationService.generateImage({
       prompt: prompt.trim(),
       negativePrompt,
@@ -112,7 +129,7 @@ router.post("/generate", async (req, res) => {
       steps,
       width,
       height,
-      outputCount,
+      outputCount: effectiveOutputCount,
       format,
       userId,
       conversationId,
@@ -122,7 +139,22 @@ router.post("/generate", async (req, res) => {
       isVariation,
     });
 
-    res.json({ success: true, imageGeneration: result, ...result });
+    let guestUsage = undefined;
+    if (req.isGuest && result && result.status !== "failed" && result.imageUrl) {
+      guestUsage = await guestSessionStore.recordGuestSuccess(req.guestSession.id, "image");
+    }
+
+    void activityService.recordActivity({
+      userId,
+      userLabel: req.isGuest ? "Guest Visitor" : (req.user?.name || req.user?.email),
+      eventType: "image_generation_requested",
+      featureName: "image_generation",
+      resourceType: "image",
+      resourceId: result?.id,
+      status: result?.status === "failed" ? "failed" : "success",
+      metadata: { model: result?.model, provider: result?.provider, isGuest: Boolean(req.isGuest) },
+    });
+    res.json({ success: true, imageGeneration: result, guestUsage, ...result });
   } catch (err) {
     console.error("[Image Generation Error]:", err);
     res.status(500).json({
@@ -138,8 +170,9 @@ router.post("/generate", async (req, res) => {
  */
 router.get("/history", (req, res) => {
   try {
-    const { search, model, aspectRatio, limit, offset } = req.query;
-    const userId = req.user?.id;
+    const { search, model, aspectRatio } = req.query;
+    const { page, limit, offset } = parsePaginationParams(req.query, { defaultLimit: 10 });
+    const userId = req.isGuest ? req.guestSession?.id : req.user?.id;
     const history = imageGenerationService.getHistory({
       search,
       model,
@@ -148,7 +181,13 @@ router.get("/history", (req, res) => {
       offset,
       userId,
     });
-    res.json({ success: true, ...history });
+    const totalRecords = Number(history.total ?? history.images?.length ?? 0);
+    res.json({
+      success: true,
+      ...history,
+      data: history.images || [],
+      pagination: buildPaginationMeta(page, limit, totalRecords),
+    });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
@@ -165,7 +204,24 @@ router.post("/variations", async (req, res) => {
       return res.status(400).json({ success: false, error: "imageId is required" });
     }
 
-    const userId = req.user?.id || "usr-admin";
+    if (req.isGuest) {
+      const quota = guestSessionStore.checkGuestQuota(req.guestSession, "image");
+      if (!quota.allowed) {
+        return res.status(403).json({
+          success: false,
+          code: quota.code,
+          limitType: quota.limitType,
+          error: quota.message,
+          guestUsage: quota.guestUsage,
+        });
+      }
+      const sourceRecord = imageGenerationService.getImageStatus(imageId);
+      if (sourceRecord && !verifyImageAccess(sourceRecord, req)) {
+        return res.status(403).json({ success: false, error: "Access denied" });
+      }
+    }
+
+    const userId = req.isGuest ? req.guestSession.id : (req.user?.id || "usr-admin");
     const result = await imageGenerationService.generateVariation({
       imageId,
       variationStrength,
@@ -173,11 +229,39 @@ router.post("/variations", async (req, res) => {
       userId,
     });
 
-    res.json({ success: true, imageGeneration: result, ...result });
+    let guestUsage = undefined;
+    if (req.isGuest && result && result.status !== "failed" && result.imageUrl) {
+      guestUsage = await guestSessionStore.recordGuestSuccess(req.guestSession.id, "image");
+    }
+
+    void activityService.recordActivity({
+      userId,
+      userLabel: req.isGuest ? "Guest Visitor" : (req.user?.name || req.user?.email),
+      eventType: "image_generation_requested",
+      featureName: "image_generation",
+      resourceType: "image",
+      resourceId: result?.id,
+      status: result?.status === "failed" ? "failed" : "success",
+      metadata: { model: result?.model, provider: result?.provider, isGuest: Boolean(req.isGuest) },
+    });
+    res.json({ success: true, imageGeneration: result, guestUsage, ...result });
   } catch (err) {
     res.status(500).json({ success: false, error: err.message });
   }
 });
+
+function verifyImageAccess(record, reqOrUser) {
+  const isReq = Boolean(reqOrUser && (reqOrUser.user !== undefined || reqOrUser.isGuest !== undefined));
+  if (isReq && reqOrUser.isGuest) {
+    if (!record || !reqOrUser.guestSession?.id) return false;
+    return String(record.userId) === String(reqOrUser.guestSession.id);
+  }
+  const user = isReq ? reqOrUser.user : reqOrUser;
+  if (!record || !user) return false;
+  if (user.role === "admin" || user.role === "super_admin") return true;
+  if (!record.userId) return true;
+  return String(record.userId) === String(user.id);
+}
 
 /**
  * DELETE /api/images/:id
@@ -186,6 +270,13 @@ router.post("/variations", async (req, res) => {
 router.delete("/:id", async (req, res) => {
   try {
     const { id } = req.params;
+    const record = imageGenerationService.getImageStatus(id);
+    if (!record) {
+      return res.status(404).json({ success: false, error: "Image record not found" });
+    }
+    if (!verifyImageAccess(record, req)) {
+      return res.status(403).json({ success: false, error: "Access denied" });
+    }
     const result = await imageGenerationService.deleteImage(id);
     res.json({ success: true, ...result });
   } catch (err) {
@@ -204,6 +295,9 @@ router.get("/status/:id", (req, res) => {
   if (!status) {
     return res.status(404).json({ success: false, error: "Image generation record not found" });
   }
+  if (!verifyImageAccess(status, req)) {
+    return res.status(403).json({ success: false, error: "Access denied" });
+  }
 
   res.json({ success: true, imageGeneration: status, generation: status, ...status });
 });
@@ -214,6 +308,10 @@ router.get("/status/:id", (req, res) => {
  */
 router.post("/cancel/:id", (req, res) => {
   const { id } = req.params;
+  const record = imageGenerationService.getImageStatus(id);
+  if (record && !verifyImageAccess(record, req)) {
+    return res.status(403).json({ success: false, error: "Access denied" });
+  }
   const result = imageGenerationService.cancelJob(id);
   res.json(result);
 });
@@ -227,6 +325,10 @@ router.post("/cancel", (req, res) => {
   const targetId = id || generationId;
   if (!targetId) {
     return res.status(400).json({ success: false, error: "id or generationId is required" });
+  }
+  const record = imageGenerationService.getImageStatus(targetId);
+  if (record && !verifyImageAccess(record, req)) {
+    return res.status(403).json({ success: false, error: "Access denied" });
   }
   const result = imageGenerationService.cancelJob(targetId);
   res.json(result);
@@ -243,6 +345,9 @@ router.get("/download/:id", async (req, res) => {
 
   if (!record || !record.localPath) {
     return res.status(404).json({ success: false, error: "Image record not found" });
+  }
+  if (!verifyImageAccess(record, req)) {
+    return res.status(403).json({ success: false, error: "Access denied" });
   }
 
   if (!fs.existsSync(record.localPath)) {

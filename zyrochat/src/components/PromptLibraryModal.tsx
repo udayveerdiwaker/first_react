@@ -10,6 +10,7 @@ import {
   BookOpen,
 } from "lucide-react";
 import { motion } from "framer-motion";
+import { useModalA11y } from "../hooks/useModalA11y";
 import type { SavedPrompt } from "../agent/types";
 import {
   getAllPrompts,
@@ -94,13 +95,15 @@ export default function PromptLibraryModal({
 
   if (typeof document === "undefined") return null;
 
+  useModalA11y(true, onClose);
+
   return createPortal(
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.16 }}
-      className="fixed inset-0 z-modal flex items-center justify-center bg-slate-950/70 p-2 sm:p-4 md:p-6 backdrop-blur-sm"
+      className="fixed inset-0 z-modal-backdrop flex items-center justify-center bg-slate-950/70 p-0 sm:p-4 md:p-6 backdrop-blur-sm"
       onClick={onClose}
     >
       <motion.div
@@ -108,7 +111,7 @@ export default function PromptLibraryModal({
         animate={{ scale: 1, opacity: 1, y: 0 }}
         exit={{ scale: 0.95, opacity: 0, y: 8 }}
         transition={{ type: "spring", bounce: 0.12, duration: 0.25 }}
-        className="flex h-full max-h-[min(85vh,85dvh)] w-full max-w-3xl flex-col rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white shadow-2xl dark:border-slate-800 dark:bg-[#11141d] overflow-hidden"
+        role="dialog" aria-modal="true" aria-label="Prompt Library" className="relative z-modal flex h-[100dvh] sm:h-full sm:max-h-[min(85vh,85dvh)] w-full max-w-3xl flex-col rounded-none sm:rounded-3xl border-0 sm:border border-slate-200/80 bg-white shadow-2xl dark:border-slate-800 dark:bg-[#11141d] overflow-hidden"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}

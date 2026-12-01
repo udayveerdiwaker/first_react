@@ -18,9 +18,9 @@ const path = require("path");
 const { OpenAI } = require("openai");
 const { executeWebSearch } = require("./searchService");
 
-// Load environment variables from the project root, then fill any backend-only values.
+// Load environment variables from project root, then override with backend/.env
 dotenv.config({ path: path.join(__dirname, "..", ".env") });
-dotenv.config({ path: path.join(__dirname, ".env") });
+dotenv.config({ path: path.join(__dirname, ".env"), override: true });
 
 // Create Express app
 const app = express();
@@ -31,8 +31,42 @@ const PORT = process.env.PORT || 5000;
 const OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions";
 const OPENROUTER_TITLE = "ZyroChat"; // Identifier sent to OpenRouter
 
-// Enable CORS so the frontend can call this backend
-app.use(cors());
+// Security headers
+app.use((_req, res, next) => {
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Frame-Options", "DENY");
+  res.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  res.setHeader("X-XSS-Protection", "0");
+  next();
+});
+
+// Configure exact-origin credentialed CORS (no wildcard with credentials)
+const allowedOrigins = new Set(
+  [
+    process.env.FRONTEND_URL,
+    process.env.APP_URL,
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "http://localhost:4173",
+    "http://127.0.0.1:4173",
+  ]
+    .filter(Boolean)
+    .map((u) => u.replace(/\/+$/, ""))
+);
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      if (!origin || allowedOrigins.has(origin.replace(/\/+$/, ""))) {
+        return callback(null, true);
+      }
+      return callback(null, false);
+    },
+    credentials: true,
+  })
+);
 
 // Parse incoming JSON requests
 app.use(express.json({ limit: "50mb" }));
@@ -54,8 +88,12 @@ app.use((req, res, next) => {
 
 // Import new modular routes and middlewares
 const db = require("./db");
-const { userContextMiddleware } = require("./middleware/auth");
+const mysqlPool = require("./db/mysqlPool");
+const { userContextMiddleware, csrfProtect, requireAuth, requireAuthOrGuest } = require("./middleware/auth");
 const { standardLimiter, aiChatLimiter, imageLimiter } = require("./middleware/rateLimiter");
+const authRoutes = require("./routes/authRoutes");
+const guestRoutes = require("./routes/guestRoutes");
+const guestSessionStore = require("./services/guestSessionStore");
 const modelRoutes = require("./routes/modelRoutes");
 const branchRoutes = require("./routes/branchRoutes");
 const knowledgeRoutes = require("./routes/knowledgeRoutes");
@@ -66,28 +104,55 @@ const connectorRoutes = require("./routes/connectorRoutes");
 const adminRoutes = require("./routes/adminRoutes");
 const feedbackRoutes = require("./routes/feedbackRoutes");
 const artifactRoutes = require("./routes/artifactRoutes");
+const preferencesRoutes = require("./routes/preferencesRoutes");
+const fileRoutes = require("./routes/fileRoutes");
+const memoryPromptRoutes = require("./routes/memoryPromptRoutes");
+const appDataStore = require("./services/appDataStore");
+const systemHealthService = require("./services/systemHealthService");
 const chatRoutes = require("./routes/chatRoutes");
 const imageRoutes = require("./routes/imageRoutes");
 const generationManager = require("./services/generationManager");
 const { handleApiError } = require("./utils/errorHandler");
 
-// Attach user context and standard rate limiting to /api endpoints
+// Initialize MySQL pool before accepting HTTP requests when run directly
+const mysqlInitPromise = mysqlPool
+  .initMysql()
+  .then(async (ready) => {
+    if (ready) {
+      await db.hydrateFromMysql();
+      await appDataStore.cleanupExpiredRecords().catch(() => {});
+      const cleanupTimer = setInterval(() => {
+        appDataStore.cleanupExpiredRecords().catch(() => {});
+      }, 6 * 60 * 60 * 1000);
+      if (cleanupTimer.unref) cleanupTimer.unref();
+    }
+    return ready;
+  })
+  .catch(() => false);
+
+// Attach user context, CSRF protection & standard rate limiting to /api endpoints
 app.use(userContextMiddleware);
 app.use("/api", standardLimiter);
 
-// Mount modular feature routes
-app.use("/api/chat", chatRoutes);
-app.use("/api/images", imageLimiter, imageRoutes);
+// Mount authentication & modular feature routes
+app.use("/api/auth", authRoutes);
+app.use("/api/guest", guestRoutes);
+app.use("/api/chat", requireAuth, csrfProtect, chatRoutes);
+app.use("/api/images", requireAuthOrGuest, csrfProtect, imageLimiter, imageRoutes);
 app.use("/api/models", modelRoutes);
-app.use("/api/conversations", branchRoutes);
-app.use("/api/knowledge-bases", knowledgeRoutes);
-app.use("/api/research", researchRoutes);
-app.use("/api/workspaces", workspaceRoutes);
-app.use("/api/workflows", workflowRoutes);
-app.use("/api/connectors", connectorRoutes);
+app.use("/api/conversations", requireAuth, csrfProtect, branchRoutes);
+app.use("/api/knowledge-bases", requireAuth, csrfProtect, knowledgeRoutes);
+app.use("/api/research", requireAuth, csrfProtect, researchRoutes);
+app.use("/api/workspaces", requireAuth, csrfProtect, workspaceRoutes);
+app.use("/api/workflows", requireAuth, csrfProtect, workflowRoutes);
+app.use("/api/connectors", requireAuth, csrfProtect, connectorRoutes);
 app.use("/api/admin", adminRoutes);
-app.use("/api/feedback", feedbackRoutes);
-app.use("/api/artifacts", artifactRoutes);
+app.use("/api/feedback", requireAuth, csrfProtect, feedbackRoutes);
+app.use("/api/artifacts", requireAuth, csrfProtect, artifactRoutes);
+app.use("/api/preferences", requireAuth, csrfProtect, preferencesRoutes);
+app.use("/api/user/settings", requireAuth, csrfProtect, preferencesRoutes);
+app.use("/api/user", requireAuth, csrfProtect, memoryPromptRoutes);
+app.use("/api/files", requireAuth, csrfProtect, fileRoutes);
 
 // Initialize OpenAI client for title generation
 // (Uses OpenAI SDK even though we primarily use OpenRouter for chat)
@@ -591,7 +656,20 @@ app.post("/api/mcp/execute", async (req, res) => {
  * Request body: Standard OpenAI chat completion request
  * Response: Chat completion or streamed chunks
  */
-app.post("/api/openrouter/chat", async (req, res) => {
+app.post("/api/openrouter/chat", requireAuthOrGuest, csrfProtect, aiChatLimiter, async (req, res) => {
+  if (req.isGuest) {
+    const quota = guestSessionStore.checkGuestQuota(req.guestSession, "chat");
+    if (!quota.allowed) {
+      return res.status(403).json({
+        success: false,
+        code: quota.code,
+        limitType: quota.limitType,
+        error: quota.message,
+        guestUsage: quota.guestUsage,
+      });
+    }
+  }
+
   const {
     generationId,
     conversationId,
@@ -707,11 +785,15 @@ app.post("/api/openrouter/chat", async (req, res) => {
       const reader = providerResponse.body.getReader();
       const textDecoder = new TextDecoder();
       let parseBuffer = "";
+      let receivedStreamData = false;
 
       try {
         while (true) {
           const { done, value } = await reader.read();
           if (done) break;
+          if (value && value.length > 0) {
+            receivedStreamData = true;
+          }
 
           if (!clientDisconnected && !res.writableEnded) {
             res.write(Buffer.from(value));
@@ -744,6 +826,9 @@ app.post("/api/openrouter/chat", async (req, res) => {
         if (generationId) {
           generationManager.completeGeneration(generationId);
         }
+        if (req.isGuest && receivedStreamData) {
+          await guestSessionStore.recordGuestSuccess(req.guestSession.id, "chat").catch(() => {});
+        }
       } catch (streamError) {
         if (generationId) {
           generationManager.failGeneration(generationId, streamError.message);
@@ -767,6 +852,11 @@ app.post("/api/openrouter/chat", async (req, res) => {
     clearTimeout(timeoutId);
     // For non-streaming requests, return the full response
     const data = await providerResponse.json();
+    const isToolDecisionOnly =
+      Array.isArray(req.body?.tools) && !(data?.choices?.[0]?.message?.tool_calls?.length);
+    if (req.isGuest && providerResponse.ok && !isToolDecisionOnly) {
+      await guestSessionStore.recordGuestSuccess(req.guestSession.id, "chat").catch(() => {});
+    }
     return res.status(providerResponse.status).json(data);
   } catch (error) {
     clearTimeout(timeoutId);
@@ -872,7 +962,16 @@ function getHealthPayload() {
 }
 
 app.get("/api/health", (_req, res) => {
-  res.json(getHealthPayload());
+  res.json({
+    ...getHealthPayload(),
+    database: mysqlPool.getDiagnostics(),
+  });
+});
+
+app.get("/api/health/db", async (_req, res) => {
+  const dbHealth = await systemHealthService.checkDatabaseHealth();
+  const status = dbHealth.status === "Healthy" ? 200 : 503;
+  res.status(status).json(dbHealth);
 });
 
 app.get("/health", (_req, res) => {
@@ -898,10 +997,12 @@ app.use((err, req, res, _next) => {
   handleApiError(err, req, res, "express", "An unexpected server error occurred.");
 });
 
-// Start the Express server on the configured port if run directly
+// Start the Express server only after MySQL initialization settles
 if (require.main === module) {
-  app.listen(PORT, () => {
-    console.log(`ZyroChat backend running on http://localhost:${PORT}`);
+  mysqlInitPromise.finally(() => {
+    app.listen(PORT, () => {
+      console.log(`ZyroChat backend running on http://localhost:${PORT}`);
+    });
   });
 }
 

@@ -15,10 +15,54 @@
       "email": "alex@zyrochat.local",
       "name": "Alex Rivera",
       "role": "member",
-      "status": "active",
+      "status": "suspended",
       "passwordHash": "zyrochat_member_seed",
       "createdAt": 1789701283775,
-      "updatedAt": 1789751262009
+      "updatedAt": 1795868074696
+    },
+    {
+      "id": "usr-1795865579808-3qj9u",
+      "name": "shiva",
+      "email": "shiva@gmail.com",
+      "passwordHash": "scrypt$13885c430862d77825bfd5e2d927c65f$5c3447aa88c131855f6715003b567c9f9346a71c6f233a5b88e5da91247cc8c42311497082b4ae25aec418ba3a390393f809a4ea7ec252886ab81122b66774bf",
+      "emailVerifiedAt": null,
+      "status": "suspended",
+      "role": "user",
+      "createdAt": 1795865579808,
+      "updatedAt": 1795869054944
+    },
+    {
+      "id": "usr-1795865604443-v7xe3",
+      "name": "shiva",
+      "email": "udayveerdiwaker2@gmail.com",
+      "passwordHash": "scrypt$841e49bd0508bf077bddf7c8666512bb$cbfaa4c4de2f407ad205c667b5f6121faaf53c27984d3ee4828897496e29b48adea110767ec707475d6a351c36b416044215d596abbb12b15849d2403241d3b0",
+      "emailVerifiedAt": null,
+      "status": "suspended",
+      "role": "user",
+      "createdAt": 1795865604443,
+      "updatedAt": 1795868137476
+    },
+    {
+      "id": "usr-1795870039137-a5ajv",
+      "name": "shiva",
+      "email": "udayveerdiwaker@gmail.com",
+      "passwordHash": "scrypt$b58fd64539833558ef81c469409f2ddc$a582d0d637b6a91dc7e2398d02bb70c45431e2bc7f48a1ecb5eadfba62a1cc96b932efd9bc09ab35eec0873a1dba652f78232b3f50069abb47104746bbb7a066",
+      "emailVerifiedAt": null,
+      "status": "pending_verification",
+      "role": "user",
+      "createdAt": 1795870039137,
+      "updatedAt": 1795870039137
+    },
+    {
+      "id": "usr-1795870126005-v5cx3",
+      "name": "shiva",
+      "email": "websiteoffice03@gmail.com",
+      "passwordHash": "scrypt$dfb88a2d15e4e9083105e30a8df14e2e$3f62a5649515eae66b846c258073fbed81eb8df471ccfecfe5ecbe83bb1bce260805edab953a6cd74a3e71c4535f1699879e4f76a5edb59b41ea177574eebd8e",
+      "emailVerifiedAt": null,
+      "status": "pending_verification",
+      "role": "user",
+      "createdAt": 1795870126005,
+      "updatedAt": 1795870126005
     }
   ],
   "workspaces": [
@@ -784,8 +828,8 @@
       "parentConversationId": null,
       "branchedFromMessageId": null,
       "createdAt": 1795197414227,
-      "updatedAt": 1795271073040,
-      "deletedAt": 1795271073040
+      "updatedAt": 1795867983685,
+      "deletedAt": 1795867983685
     },
     {
       "id": "conv-img-1795197414225",
@@ -793,7 +837,7 @@
       "userId": "usr-admin",
       "title": "hi",
       "createdAt": 1795248623373,
-      "updatedAt": 1795259860276
+      "updatedAt": 1795874855787
     },
     {
       "id": "conv-1795248636417-kq4iw",
@@ -951,7 +995,8 @@
       "branchedFromMessageId": "msg-idx-1",
       "branchedAtIndex": 1,
       "createdAt": 1795709895806,
-      "updatedAt": 1795709895806
+      "updatedAt": 1795867983832,
+      "deletedAt": 1795867983832
     },
     {
       "id": "conv-test-pers-1795709898339",
@@ -959,7 +1004,8 @@
       "userId": "usr-admin",
       "title": "Tell me about quantum computin",
       "createdAt": 1795709898348,
-      "updatedAt": 1795709898549
+      "updatedAt": 1795867983944,
+      "deletedAt": 1795867983944
     },
     {
       "id": "conv-hour-1795709899236",
@@ -969,7 +1015,8 @@
       "parentConversationId": null,
       "branchedFromMessageId": null,
       "createdAt": 1795709899238,
-      "updatedAt": 1795709899389
+      "updatedAt": 1795867983995,
+      "deletedAt": 1795867983995
     },
     {
       "id": "conv-img-1795709917980",
@@ -979,7 +1026,8 @@
       "parentConversationId": null,
       "branchedFromMessageId": null,
       "createdAt": 1795709917995,
-      "updatedAt": 1795799554874
+      "updatedAt": 1795867987848,
+      "deletedAt": 1795867987848
     },
     {
       "id": "conv-28893657-aa70-4b26-bcfb-b0028d9919e5",
@@ -990,7 +1038,8 @@
       "branchedFromMessageId": "msg-idx-1",
       "branchedAtIndex": 1,
       "createdAt": 1795712902680,
-      "updatedAt": 1795712902680
+      "updatedAt": 1795867988346,
+      "deletedAt": 1795867988346
     },
     {
       "id": "conv-test-pers-1795712904168",
@@ -998,7 +1047,8 @@
       "userId": "usr-admin",
       "title": "Tell me about quantum computin",
       "createdAt": 1795712904170,
-      "updatedAt": 1795712904390
+      "updatedAt": 1795867988543,
+      "deletedAt": 1795867988543
     },
     {
       "id": "conv-hour-1795712905022",
@@ -1008,7 +1058,8 @@
       "parentConversationId": null,
       "branchedFromMessageId": null,
       "createdAt": 1795712905028,
-      "updatedAt": 1795712905069
+      "updatedAt": 1795867988791,
+      "deletedAt": 1795867988791
     },
     {
       "id": "conv-img-1795712916316",
@@ -1018,7 +1069,8 @@
       "parentConversationId": null,
       "branchedFromMessageId": null,
       "createdAt": 1795712916316,
-      "updatedAt": 1795712916349
+      "updatedAt": 1795867988945,
+      "deletedAt": 1795867988945
     },
     {
       "id": "conv-627b466d-343d-485e-871a-3843bf2f70a9",
@@ -1029,7 +1081,8 @@
       "branchedFromMessageId": "msg-idx-1",
       "branchedAtIndex": 1,
       "createdAt": 1795712987166,
-      "updatedAt": 1795712987166
+      "updatedAt": 1795867989197,
+      "deletedAt": 1795867989197
     },
     {
       "id": "conv-test-pers-1795712988492",
@@ -1037,7 +1090,8 @@
       "userId": "usr-admin",
       "title": "Tell me about quantum computin",
       "createdAt": 1795712988493,
-      "updatedAt": 1795712988813
+      "updatedAt": 1795867989692,
+      "deletedAt": 1795867989692
     },
     {
       "id": "conv-hour-1795712989510",
@@ -1047,7 +1101,8 @@
       "parentConversationId": null,
       "branchedFromMessageId": null,
       "createdAt": 1795712989512,
-      "updatedAt": 1795712989558
+      "updatedAt": 1795867989870,
+      "deletedAt": 1795867989870
     },
     {
       "id": "conv-img-1795712995120",
@@ -1057,7 +1112,8 @@
       "parentConversationId": null,
       "branchedFromMessageId": null,
       "createdAt": 1795712995120,
-      "updatedAt": 1795712995152
+      "updatedAt": 1795867990035,
+      "deletedAt": 1795867990035
     },
     {
       "id": "conv-fba1643d-7372-45e1-845e-8c1c0ac4311f",
@@ -1068,7 +1124,8 @@
       "branchedFromMessageId": "msg-idx-1",
       "branchedAtIndex": 1,
       "createdAt": 1795713132979,
-      "updatedAt": 1795713132979
+      "updatedAt": 1795867990248,
+      "deletedAt": 1795867990248
     },
     {
       "id": "conv-test-pers-1795713134435",
@@ -1076,7 +1133,8 @@
       "userId": "usr-admin",
       "title": "Tell me about quantum computin",
       "createdAt": 1795713134437,
-      "updatedAt": 1795713134696
+      "updatedAt": 1795867990463,
+      "deletedAt": 1795867990463
     },
     {
       "id": "conv-hour-1795713135293",
@@ -1086,7 +1144,8 @@
       "parentConversationId": null,
       "branchedFromMessageId": null,
       "createdAt": 1795713135298,
-      "updatedAt": 1795713135362
+      "updatedAt": 1795867990573,
+      "deletedAt": 1795867990573
     },
     {
       "id": "conv-img-1795713142423",
@@ -1096,7 +1155,8 @@
       "parentConversationId": null,
       "branchedFromMessageId": null,
       "createdAt": 1795713142425,
-      "updatedAt": 1795713142465
+      "updatedAt": 1795867990663,
+      "deletedAt": 1795867990663
     },
     {
       "id": "conv-f59621c5-233b-4e10-afe1-38a1fc544ad5",
@@ -1107,7 +1167,8 @@
       "branchedFromMessageId": "msg-idx-1",
       "branchedAtIndex": 1,
       "createdAt": 1795715812348,
-      "updatedAt": 1795715812348
+      "updatedAt": 1795867990801,
+      "deletedAt": 1795867990801
     },
     {
       "id": "conv-test-pers-1795715815762",
@@ -1115,7 +1176,8 @@
       "userId": "usr-admin",
       "title": "Tell me about quantum computin",
       "createdAt": 1795715815766,
-      "updatedAt": 1795715816259
+      "updatedAt": 1795867990977,
+      "deletedAt": 1795867990977
     },
     {
       "id": "conv-hour-1795715817047",
@@ -1125,7 +1187,8 @@
       "parentConversationId": null,
       "branchedFromMessageId": null,
       "createdAt": 1795715817052,
-      "updatedAt": 1795715817152
+      "updatedAt": 1795867991101,
+      "deletedAt": 1795867991101
     },
     {
       "id": "conv-img-1795715828028",
@@ -1135,7 +1198,8 @@
       "parentConversationId": null,
       "branchedFromMessageId": null,
       "createdAt": 1795715828040,
-      "updatedAt": 1795715828239
+      "updatedAt": 1795867991213,
+      "deletedAt": 1795867991213
     },
     {
       "id": "conv-0879680f-fe13-4e02-94a3-327f92df1bc1",
@@ -1146,7 +1210,8 @@
       "branchedFromMessageId": "msg-idx-21",
       "branchedAtIndex": 21,
       "createdAt": 1795799742588,
-      "updatedAt": 1795799742588
+      "updatedAt": 1795867992778,
+      "deletedAt": 1795867992778
     },
     {
       "id": "conv-c804456a-6eac-4af5-bbed-fa06ad2ef7a2",
@@ -1157,7 +1222,8 @@
       "branchedFromMessageId": "msg-idx-21",
       "branchedAtIndex": 21,
       "createdAt": 1795799744514,
-      "updatedAt": 1795799744514
+      "updatedAt": 1795867995154,
+      "deletedAt": 1795867995154
     },
     {
       "id": "branch-1795799744502",
@@ -1165,7 +1231,8 @@
       "userId": "usr-admin",
       "title": "hi",
       "createdAt": 1795800392128,
-      "updatedAt": 1795804412974
+      "updatedAt": 1795868003123,
+      "deletedAt": 1795868003123
     },
     {
       "id": "conv-1795804706689-kkus4",
@@ -1173,7 +1240,17 @@
       "userId": "usr-admin",
       "title": "Image: hi",
       "createdAt": 1795804706758,
-      "updatedAt": 1795805001604
+      "updatedAt": 1795868006936,
+      "deletedAt": 1795868006936
+    },
+    {
+      "id": "conv-1795852087571-qdigo",
+      "workspaceId": "ws-default",
+      "userId": "usr-admin",
+      "title": "Hi",
+      "createdAt": 1795852087590,
+      "updatedAt": 1795868013511,
+      "deletedAt": 1795868013511
     }
   ],
   "messages": [
@@ -8102,7 +8179,8 @@
       "attachments": [],
       "index": 0,
       "createdAt": 1795709895841,
-      "updatedAt": 1795709895841
+      "updatedAt": 1795867983719,
+      "deletedAt": 1795867983719
     },
     {
       "id": "mess-6fa3685c-f1d8-445b-bca4-e380c2a298b7",
@@ -8113,7 +8191,8 @@
       "attachments": [],
       "index": 1,
       "createdAt": 1795709895873,
-      "updatedAt": 1795709895873
+      "updatedAt": 1795867983769,
+      "deletedAt": 1795867983769
     },
     {
       "id": "usr-msg-1795709898339",
@@ -8129,7 +8208,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795709898348,
-      "updatedAt": 1795709898348
+      "updatedAt": 1795867983871,
+      "deletedAt": 1795867983871
     },
     {
       "id": "bot-msg-1795709898339",
@@ -8145,7 +8225,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795709898423,
-      "updatedAt": 1795709898521
+      "updatedAt": 1795867983924,
+      "deletedAt": 1795867983924
     },
     {
       "id": "bot-msg-1795709898584",
@@ -8197,7 +8278,8 @@
       "timezone": "America/New_York",
       "imageGeneration": null,
       "createdAt": 1795709899288,
-      "updatedAt": 1795709899288
+      "updatedAt": 1795867983966,
+      "deletedAt": 1795867983966
     },
     {
       "id": "msg-img-1795709918061",
@@ -8219,7 +8301,8 @@
         "imageUrl": "/api/images/files/img-1795709899562-ruvlxu.jpg"
       },
       "createdAt": 1795709918063,
-      "updatedAt": 1795709918063
+      "updatedAt": 1795867984030,
+      "deletedAt": 1795867984030
     },
     {
       "id": "bot-msg-test-1795709918394",
@@ -8259,7 +8342,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795711115512,
-      "updatedAt": 1795711115512
+      "updatedAt": 1795867984059,
+      "deletedAt": 1795867984059
     },
     {
       "id": "msg-bot-1795711115247",
@@ -8284,7 +8368,8 @@
         "revisedPrompt": "anime style, Makoto Shinkai aesthetic, vibrant colors, detailed line art"
       },
       "createdAt": 1795711115575,
-      "updatedAt": 1795711124543
+      "updatedAt": 1795867984087,
+      "deletedAt": 1795867984087
     },
     {
       "id": "msg-bot-1795712682356",
@@ -8296,8 +8381,9 @@
       "sources": [],
       "attachments": [],
       "createdAt": 1795712682374,
-      "updatedAt": 1795712693445,
-      "error": "This operation was aborted"
+      "updatedAt": 1795867984112,
+      "error": "This operation was aborted",
+      "deletedAt": 1795867984112
     },
     {
       "id": "msg-usr-1795712700358",
@@ -8313,7 +8399,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795712700372,
-      "updatedAt": 1795712700372
+      "updatedAt": 1795867984136,
+      "deletedAt": 1795867984136
     },
     {
       "id": "msg-bot-1795712700358",
@@ -8338,7 +8425,8 @@
         "revisedPrompt": "cinematic 3D render, octane render, Unreal Engine 5, volumetric lighting"
       },
       "createdAt": 1795712700424,
-      "updatedAt": 1795712702977
+      "updatedAt": 1795867984198,
+      "deletedAt": 1795867984198
     },
     {
       "id": "msg-usr-1795712712523",
@@ -8354,7 +8442,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795712712536,
-      "updatedAt": 1795712712536
+      "updatedAt": 1795867984254,
+      "deletedAt": 1795867984254
     },
     {
       "id": "msg-bot-1795712712523",
@@ -8415,8 +8504,9 @@
         "updatedAt": 1795712716330
       },
       "createdAt": 1795712712581,
-      "updatedAt": 1795712716368,
-      "error": false
+      "updatedAt": 1795867984388,
+      "error": false,
+      "deletedAt": 1795867984388
     },
     {
       "id": "mess-e554c47f-1da9-4d0c-b730-007307f9d631",
@@ -8427,7 +8517,8 @@
       "attachments": [],
       "index": 0,
       "createdAt": 1795712902702,
-      "updatedAt": 1795712902702
+      "updatedAt": 1795867987973,
+      "deletedAt": 1795867987972
     },
     {
       "id": "mess-9e7bdbc9-6bea-4a59-8677-35b49aa719e6",
@@ -8438,7 +8529,8 @@
       "attachments": [],
       "index": 1,
       "createdAt": 1795712902719,
-      "updatedAt": 1795712902719
+      "updatedAt": 1795867988181,
+      "deletedAt": 1795867988181
     },
     {
       "id": "usr-msg-1795712904168",
@@ -8454,7 +8546,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795712904170,
-      "updatedAt": 1795712904170
+      "updatedAt": 1795867988413,
+      "deletedAt": 1795867988413
     },
     {
       "id": "bot-msg-1795712904168",
@@ -8470,7 +8563,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795712904267,
-      "updatedAt": 1795712904368
+      "updatedAt": 1795867988473,
+      "deletedAt": 1795867988473
     },
     {
       "id": "bot-msg-1795712904436",
@@ -8522,7 +8616,8 @@
       "timezone": "America/New_York",
       "imageGeneration": null,
       "createdAt": 1795712905049,
-      "updatedAt": 1795712905049
+      "updatedAt": 1795867988619,
+      "deletedAt": 1795867988619
     },
     {
       "id": "msg-img-1795712916332",
@@ -8544,7 +8639,8 @@
         "imageUrl": "/api/images/files/img-1795712905119-fdppcq.jpg"
       },
       "createdAt": 1795712916333,
-      "updatedAt": 1795712916333
+      "updatedAt": 1795867988883,
+      "deletedAt": 1795867988883
     },
     {
       "id": "bot-msg-test-1795712916392",
@@ -8579,7 +8675,8 @@
       "attachments": [],
       "index": 0,
       "createdAt": 1795712987186,
-      "updatedAt": 1795712987186
+      "updatedAt": 1795867989068,
+      "deletedAt": 1795867989068
     },
     {
       "id": "mess-ae35c2de-942c-4156-b0ee-3d9cbbcae5fa",
@@ -8590,7 +8687,8 @@
       "attachments": [],
       "index": 1,
       "createdAt": 1795712987211,
-      "updatedAt": 1795712987211
+      "updatedAt": 1795867989113,
+      "deletedAt": 1795867989113
     },
     {
       "id": "usr-msg-1795712988492",
@@ -8606,7 +8704,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795712988493,
-      "updatedAt": 1795712988493
+      "updatedAt": 1795867989548,
+      "deletedAt": 1795867989548
     },
     {
       "id": "bot-msg-1795712988492",
@@ -8622,7 +8721,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795712988585,
-      "updatedAt": 1795712988778
+      "updatedAt": 1795867989622,
+      "deletedAt": 1795867989622
     },
     {
       "id": "bot-msg-1795712988890",
@@ -8674,7 +8774,8 @@
       "timezone": "America/New_York",
       "imageGeneration": null,
       "createdAt": 1795712989539,
-      "updatedAt": 1795712989539
+      "updatedAt": 1795867989761,
+      "deletedAt": 1795867989761
     },
     {
       "id": "msg-img-1795712995134",
@@ -8696,7 +8797,8 @@
         "imageUrl": "/api/images/files/img-1795712989643-wnp42q.jpg"
       },
       "createdAt": 1795712995135,
-      "updatedAt": 1795712995135
+      "updatedAt": 1795867989970,
+      "deletedAt": 1795867989970
     },
     {
       "id": "bot-msg-test-1795712995221",
@@ -8731,7 +8833,8 @@
       "attachments": [],
       "index": 0,
       "createdAt": 1795713132997,
-      "updatedAt": 1795713132997
+      "updatedAt": 1795867990098,
+      "deletedAt": 1795867990098
     },
     {
       "id": "mess-6e829757-1dc9-47e3-b202-f3d9e78768de",
@@ -8742,7 +8845,8 @@
       "attachments": [],
       "index": 1,
       "createdAt": 1795713133018,
-      "updatedAt": 1795713133018
+      "updatedAt": 1795867990179,
+      "deletedAt": 1795867990179
     },
     {
       "id": "usr-msg-1795713134435",
@@ -8758,7 +8862,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795713134437,
-      "updatedAt": 1795713134437
+      "updatedAt": 1795867990339,
+      "deletedAt": 1795867990339
     },
     {
       "id": "bot-msg-1795713134435",
@@ -8774,7 +8879,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795713134531,
-      "updatedAt": 1795713134668
+      "updatedAt": 1795867990410,
+      "deletedAt": 1795867990410
     },
     {
       "id": "bot-msg-1795713134753",
@@ -8826,7 +8932,8 @@
       "timezone": "America/New_York",
       "imageGeneration": null,
       "createdAt": 1795713135330,
-      "updatedAt": 1795713135330
+      "updatedAt": 1795867990528,
+      "deletedAt": 1795867990528
     },
     {
       "id": "msg-img-1795713142445",
@@ -8848,7 +8955,8 @@
         "imageUrl": "/api/images/files/img-1795713135433-vujhy8.jpg"
       },
       "createdAt": 1795713142447,
-      "updatedAt": 1795713142447
+      "updatedAt": 1795867990618,
+      "deletedAt": 1795867990618
     },
     {
       "id": "bot-msg-test-1795713142521",
@@ -8888,7 +8996,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795713467639,
-      "updatedAt": 1795713467639
+      "updatedAt": 1795867984572,
+      "deletedAt": 1795867984572
     },
     {
       "id": "msg-bot-1795713467555",
@@ -8913,7 +9022,8 @@
         "revisedPrompt": "cinematic 3D render, octane render, Unreal Engine 5, volumetric lighting"
       },
       "createdAt": 1795713467733,
-      "updatedAt": 1795713474780
+      "updatedAt": 1795867984986,
+      "deletedAt": 1795867984986
     },
     {
       "id": "msg-usr-1795715469895",
@@ -8929,7 +9039,8 @@
       "timezone": "Asia/Calcutta",
       "imageGeneration": null,
       "createdAt": 1795715470304,
-      "updatedAt": 1795715470304
+      "updatedAt": 1795867985561,
+      "deletedAt": 1795867985561
     },
     {
       "id": "msg-bot-1795715469895",
@@ -8945,7 +9056,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795715470557,
-      "updatedAt": 1795715470557
+      "updatedAt": 1795867985936,
+      "deletedAt": 1795867985936
     },
     {
       "id": "msg-usr-1795715477556",
@@ -8961,7 +9073,8 @@
       "timezone": "Asia/Calcutta",
       "imageGeneration": null,
       "createdAt": 1795715477887,
-      "updatedAt": 1795715477887
+      "updatedAt": 1795867986136,
+      "deletedAt": 1795867986136
     },
     {
       "id": "msg-bot-1795715477556",
@@ -8977,7 +9090,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795715478907,
-      "updatedAt": 1795715484109
+      "updatedAt": 1795867986395,
+      "deletedAt": 1795867986395
     },
     {
       "id": "msg-usr-1795715501532",
@@ -8993,7 +9107,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795715501557,
-      "updatedAt": 1795715501557
+      "updatedAt": 1795867986568,
+      "deletedAt": 1795867986568
     },
     {
       "id": "msg-bot-1795715501532",
@@ -9018,7 +9133,8 @@
         "revisedPrompt": "epic fantasy digital painting, intricate detail, magical atmosphere"
       },
       "createdAt": 1795715501634,
-      "updatedAt": 1795715509137
+      "updatedAt": 1795867986671,
+      "deletedAt": 1795867986671
     },
     {
       "id": "msg-usr-1795715520307",
@@ -9034,7 +9150,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795715520389,
-      "updatedAt": 1795715520389
+      "updatedAt": 1795867986737,
+      "deletedAt": 1795867986737
     },
     {
       "id": "msg-bot-1795715520307",
@@ -9059,7 +9176,8 @@
         "revisedPrompt": "clean minimalist vector art, flat design, elegant modern graphic"
       },
       "createdAt": 1795715520735,
-      "updatedAt": 1795715527734
+      "updatedAt": 1795867986813,
+      "deletedAt": 1795867986813
     },
     {
       "id": "msg-usr-1795715618880",
@@ -9075,7 +9193,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795715618902,
-      "updatedAt": 1795715618902
+      "updatedAt": 1795867986887,
+      "deletedAt": 1795867986887
     },
     {
       "id": "msg-bot-1795715618880",
@@ -9100,7 +9219,8 @@
         "revisedPrompt": "cinematic 3D render, octane render, Unreal Engine 5, volumetric lighting"
       },
       "createdAt": 1795715619038,
-      "updatedAt": 1795715639142
+      "updatedAt": 1795867986945,
+      "deletedAt": 1795867986945
     },
     {
       "id": "msg-usr-1795715766890",
@@ -9116,7 +9236,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795715766957,
-      "updatedAt": 1795715766957
+      "updatedAt": 1795867987001,
+      "deletedAt": 1795867987001
     },
     {
       "id": "msg-bot-1795715766890",
@@ -9141,7 +9262,8 @@
         "revisedPrompt": "hi"
       },
       "createdAt": 1795715767158,
-      "updatedAt": 1795715778269
+      "updatedAt": 1795867987066,
+      "deletedAt": 1795867987066
     },
     {
       "id": "mess-142fd971-14f7-4fd4-a7ad-0258a9878d20",
@@ -9152,7 +9274,8 @@
       "attachments": [],
       "index": 0,
       "createdAt": 1795715812386,
-      "updatedAt": 1795715812386
+      "updatedAt": 1795867990699,
+      "deletedAt": 1795867990699
     },
     {
       "id": "mess-63dd3b08-98e6-4008-bd59-dc7adc251094",
@@ -9163,7 +9286,8 @@
       "attachments": [],
       "index": 1,
       "createdAt": 1795715812420,
-      "updatedAt": 1795715812420
+      "updatedAt": 1795867990760,
+      "deletedAt": 1795867990760
     },
     {
       "id": "usr-msg-1795715815762",
@@ -9179,7 +9303,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795715815766,
-      "updatedAt": 1795715815766
+      "updatedAt": 1795867990840,
+      "deletedAt": 1795867990840
     },
     {
       "id": "bot-msg-1795715815762",
@@ -9195,7 +9320,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795715815864,
-      "updatedAt": 1795715816182
+      "updatedAt": 1795867990906,
+      "deletedAt": 1795867990906
     },
     {
       "id": "bot-msg-1795715816316",
@@ -9247,7 +9373,8 @@
       "timezone": "America/New_York",
       "imageGeneration": null,
       "createdAt": 1795715817126,
-      "updatedAt": 1795715817126
+      "updatedAt": 1795867991040,
+      "deletedAt": 1795867991040
     },
     {
       "id": "msg-img-1795715828128",
@@ -9269,7 +9396,8 @@
         "imageUrl": "/api/images/files/img-1795715817273-ihypsx.jpg"
       },
       "createdAt": 1795715828160,
-      "updatedAt": 1795715828160
+      "updatedAt": 1795867991146,
+      "deletedAt": 1795867991146
     },
     {
       "id": "bot-msg-test-1795715828728",
@@ -9309,7 +9437,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795799046657,
-      "updatedAt": 1795799046657
+      "updatedAt": 1795867987133,
+      "deletedAt": 1795867987133
     },
     {
       "id": "msg-bot-1795799045993",
@@ -9334,7 +9463,8 @@
         "revisedPrompt": "epic fantasy digital painting, intricate detail, magical atmosphere"
       },
       "createdAt": 1795799046913,
-      "updatedAt": 1795799059381
+      "updatedAt": 1795867987252,
+      "deletedAt": 1795867987252
     },
     {
       "id": "msg-usr-1795799541538",
@@ -9350,7 +9480,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795799541650,
-      "updatedAt": 1795799541650
+      "updatedAt": 1795867987386,
+      "deletedAt": 1795867987386
     },
     {
       "id": "msg-bot-1795799541538",
@@ -9375,7 +9506,8 @@
         "revisedPrompt": "make a tiger"
       },
       "createdAt": 1795799542277,
-      "updatedAt": 1795799554645
+      "updatedAt": 1795867987467,
+      "deletedAt": 1795867987467
     },
     {
       "id": "mess-f0925c5b-d1a2-43b6-ba80-e424be93ff9d",
@@ -9386,7 +9518,8 @@
       "attachments": [],
       "index": 0,
       "createdAt": 1795799742616,
-      "updatedAt": 1795799742616
+      "updatedAt": 1795867991314,
+      "deletedAt": 1795867991314
     },
     {
       "id": "mess-fd340645-8dd1-49bd-b6c7-581e00b3324a",
@@ -9397,7 +9530,8 @@
       "attachments": [],
       "index": 1,
       "createdAt": 1795799742649,
-      "updatedAt": 1795799742649
+      "updatedAt": 1795867991409,
+      "deletedAt": 1795867991409
     },
     {
       "id": "mess-006890ff-3e4c-4531-a5f9-233d03e5b533",
@@ -9408,7 +9542,8 @@
       "attachments": [],
       "index": 2,
       "createdAt": 1795799742686,
-      "updatedAt": 1795799742686
+      "updatedAt": 1795867991462,
+      "deletedAt": 1795867991462
     },
     {
       "id": "mess-ca3598e6-2a2d-4c34-9d2e-af6aa2cb7675",
@@ -9419,7 +9554,8 @@
       "attachments": [],
       "index": 3,
       "createdAt": 1795799742717,
-      "updatedAt": 1795799742717
+      "updatedAt": 1795867991548,
+      "deletedAt": 1795867991548
     },
     {
       "id": "mess-95b50667-79da-4c06-91ec-bb7586026662",
@@ -9430,7 +9566,8 @@
       "attachments": [],
       "index": 4,
       "createdAt": 1795799742747,
-      "updatedAt": 1795799742747
+      "updatedAt": 1795867991598,
+      "deletedAt": 1795867991598
     },
     {
       "id": "mess-7ae4eaf9-84eb-4a21-9fa1-273a17985219",
@@ -9441,7 +9578,8 @@
       "attachments": [],
       "index": 5,
       "createdAt": 1795799742776,
-      "updatedAt": 1795799742776
+      "updatedAt": 1795867991648,
+      "deletedAt": 1795867991648
     },
     {
       "id": "mess-94949343-26e1-4a01-9b5d-c00b7182dc2f",
@@ -9452,7 +9590,8 @@
       "attachments": [],
       "index": 6,
       "createdAt": 1795799742808,
-      "updatedAt": 1795799742808
+      "updatedAt": 1795867991701,
+      "deletedAt": 1795867991701
     },
     {
       "id": "mess-36d1264f-2e5c-4e3d-87c8-f0734194d679",
@@ -9463,7 +9602,8 @@
       "attachments": [],
       "index": 7,
       "createdAt": 1795799742847,
-      "updatedAt": 1795799742847
+      "updatedAt": 1795867991783,
+      "deletedAt": 1795867991783
     },
     {
       "id": "mess-db16c203-8dbb-48d2-a917-cf96592e884f",
@@ -9474,7 +9614,8 @@
       "attachments": [],
       "index": 8,
       "createdAt": 1795799742883,
-      "updatedAt": 1795799742883
+      "updatedAt": 1795867991879,
+      "deletedAt": 1795867991879
     },
     {
       "id": "mess-0649a5b8-c9ca-427b-b3c5-e50467de67f4",
@@ -9485,7 +9626,8 @@
       "attachments": [],
       "index": 9,
       "createdAt": 1795799742932,
-      "updatedAt": 1795799742932
+      "updatedAt": 1795867991947,
+      "deletedAt": 1795867991947
     },
     {
       "id": "mess-f3f50660-097f-4544-9a93-92da154c3b2d",
@@ -9496,7 +9638,8 @@
       "attachments": [],
       "index": 10,
       "createdAt": 1795799742967,
-      "updatedAt": 1795799742967
+      "updatedAt": 1795867991995,
+      "deletedAt": 1795867991995
     },
     {
       "id": "mess-f10297eb-f808-4597-8506-ff64ba860720",
@@ -9507,7 +9650,8 @@
       "attachments": [],
       "index": 11,
       "createdAt": 1795799743004,
-      "updatedAt": 1795799743004
+      "updatedAt": 1795867992033,
+      "deletedAt": 1795867992033
     },
     {
       "id": "mess-99222739-ec34-4f55-bfd8-f49962bcd07d",
@@ -9518,7 +9662,8 @@
       "attachments": [],
       "index": 12,
       "createdAt": 1795799743066,
-      "updatedAt": 1795799743066
+      "updatedAt": 1795867992071,
+      "deletedAt": 1795867992071
     },
     {
       "id": "mess-173de03a-2352-451c-a0b7-a61c9b80a106",
@@ -9529,7 +9674,8 @@
       "attachments": [],
       "index": 13,
       "createdAt": 1795799743101,
-      "updatedAt": 1795799743101
+      "updatedAt": 1795867992126,
+      "deletedAt": 1795867992126
     },
     {
       "id": "mess-d09a3588-ec44-438c-a746-1cc45a898dfe",
@@ -9540,7 +9686,8 @@
       "attachments": [],
       "index": 14,
       "createdAt": 1795799743133,
-      "updatedAt": 1795799743133
+      "updatedAt": 1795867992184,
+      "deletedAt": 1795867992184
     },
     {
       "id": "mess-1228c0cb-53d4-4661-858e-8bbfc3baf80e",
@@ -9551,7 +9698,8 @@
       "attachments": [],
       "index": 15,
       "createdAt": 1795799743167,
-      "updatedAt": 1795799743167
+      "updatedAt": 1795867992268,
+      "deletedAt": 1795867992268
     },
     {
       "id": "mess-0da106d0-b08b-4243-9a25-3491660ef0d1",
@@ -9562,7 +9710,8 @@
       "attachments": [],
       "index": 16,
       "createdAt": 1795799743202,
-      "updatedAt": 1795799743202
+      "updatedAt": 1795867992331,
+      "deletedAt": 1795867992331
     },
     {
       "id": "mess-1802cb62-7e1e-4bc2-a7f3-f6f653ec99fe",
@@ -9573,7 +9722,8 @@
       "attachments": [],
       "index": 17,
       "createdAt": 1795799743247,
-      "updatedAt": 1795799743247
+      "updatedAt": 1795867992416,
+      "deletedAt": 1795867992416
     },
     {
       "id": "mess-3c267ac5-5f03-4f33-95ee-c878e55fb5cb",
@@ -9584,7 +9734,8 @@
       "attachments": [],
       "index": 18,
       "createdAt": 1795799743303,
-      "updatedAt": 1795799743303
+      "updatedAt": 1795867992515,
+      "deletedAt": 1795867992515
     },
     {
       "id": "mess-7dd3b674-0bf9-41a5-88b4-da84bd999aa0",
@@ -9595,7 +9746,8 @@
       "attachments": [],
       "index": 19,
       "createdAt": 1795799743347,
-      "updatedAt": 1795799743347
+      "updatedAt": 1795867992656,
+      "deletedAt": 1795867992656
     },
     {
       "id": "mess-50761513-24ac-45f4-a608-19afe424328f",
@@ -9606,7 +9758,8 @@
       "attachments": [],
       "index": 20,
       "createdAt": 1795799743394,
-      "updatedAt": 1795799743394
+      "updatedAt": 1795867992699,
+      "deletedAt": 1795867992699
     },
     {
       "id": "mess-4bddfc5d-9241-4d8c-974b-d479b432811f",
@@ -9617,7 +9770,8 @@
       "attachments": [],
       "index": 21,
       "createdAt": 1795799743467,
-      "updatedAt": 1795799743467
+      "updatedAt": 1795867992735,
+      "deletedAt": 1795867992735
     },
     {
       "id": "mess-8126366b-1d27-47d0-bf1e-4a4cfd731f7f",
@@ -9628,7 +9782,8 @@
       "attachments": [],
       "index": 0,
       "createdAt": 1795799744536,
-      "updatedAt": 1795799744536
+      "updatedAt": 1795867992843,
+      "deletedAt": 1795867992843
     },
     {
       "id": "mess-dd86c41d-6c11-4ad0-80bd-6bdb5eee8a3f",
@@ -9639,7 +9794,8 @@
       "attachments": [],
       "index": 1,
       "createdAt": 1795799744566,
-      "updatedAt": 1795799744566
+      "updatedAt": 1795867992890,
+      "deletedAt": 1795867992890
     },
     {
       "id": "mess-18bdc195-f368-4491-a45a-5f609127403f",
@@ -9650,7 +9806,8 @@
       "attachments": [],
       "index": 2,
       "createdAt": 1795799744608,
-      "updatedAt": 1795799744608
+      "updatedAt": 1795867992938,
+      "deletedAt": 1795867992938
     },
     {
       "id": "mess-7a284417-4b5b-40e4-9113-755a04680b92",
@@ -9661,7 +9818,8 @@
       "attachments": [],
       "index": 3,
       "createdAt": 1795799744643,
-      "updatedAt": 1795799744643
+      "updatedAt": 1795867992974,
+      "deletedAt": 1795867992974
     },
     {
       "id": "mess-db3afd4d-3b4e-4c44-920d-29117e6a5724",
@@ -9672,7 +9830,8 @@
       "attachments": [],
       "index": 4,
       "createdAt": 1795799744677,
-      "updatedAt": 1795799744677
+      "updatedAt": 1795867993012,
+      "deletedAt": 1795867993012
     },
     {
       "id": "mess-d931eb50-5a5e-4a9a-a9c5-ac61a4faecb2",
@@ -9683,7 +9842,8 @@
       "attachments": [],
       "index": 5,
       "createdAt": 1795799744707,
-      "updatedAt": 1795799744707
+      "updatedAt": 1795867993048,
+      "deletedAt": 1795867993048
     },
     {
       "id": "mess-4a2e22e4-86e6-4966-9081-cf7119d3a7bf",
@@ -9694,7 +9854,8 @@
       "attachments": [],
       "index": 6,
       "createdAt": 1795799744736,
-      "updatedAt": 1795799744736
+      "updatedAt": 1795867993096,
+      "deletedAt": 1795867993096
     },
     {
       "id": "mess-642cff3b-4528-4737-9f48-0827d3e43b71",
@@ -9705,7 +9866,8 @@
       "attachments": [],
       "index": 7,
       "createdAt": 1795799744765,
-      "updatedAt": 1795799744765
+      "updatedAt": 1795867993127,
+      "deletedAt": 1795867993127
     },
     {
       "id": "mess-a67e2df5-60fe-4d9c-a7ab-d9dbaca31860",
@@ -9716,7 +9878,8 @@
       "attachments": [],
       "index": 8,
       "createdAt": 1795799744794,
-      "updatedAt": 1795799744794
+      "updatedAt": 1795867993162,
+      "deletedAt": 1795867993162
     },
     {
       "id": "mess-6ca631e1-cd3b-4718-bba4-686fb092adbb",
@@ -9727,7 +9890,8 @@
       "attachments": [],
       "index": 9,
       "createdAt": 1795799744826,
-      "updatedAt": 1795799744826
+      "updatedAt": 1795867993206,
+      "deletedAt": 1795867993206
     },
     {
       "id": "mess-e41eabc5-e25e-49d7-8da2-70457864efcb",
@@ -9738,7 +9902,8 @@
       "attachments": [],
       "index": 10,
       "createdAt": 1795799744849,
-      "updatedAt": 1795799744849
+      "updatedAt": 1795867993260,
+      "deletedAt": 1795867993259
     },
     {
       "id": "mess-98dfc3ba-ec1d-47d8-bf6a-7c651bf8afcf",
@@ -9749,7 +9914,8 @@
       "attachments": [],
       "index": 11,
       "createdAt": 1795799744879,
-      "updatedAt": 1795799744879
+      "updatedAt": 1795867993312,
+      "deletedAt": 1795867993312
     },
     {
       "id": "mess-15c64141-0ec7-40b2-89c4-6ebc1693f05e",
@@ -9760,7 +9926,8 @@
       "attachments": [],
       "index": 12,
       "createdAt": 1795799744910,
-      "updatedAt": 1795799744910
+      "updatedAt": 1795867993379,
+      "deletedAt": 1795867993379
     },
     {
       "id": "mess-a57e4298-58dd-46e9-bd1f-a27d4a4812cc",
@@ -9771,7 +9938,8 @@
       "attachments": [],
       "index": 13,
       "createdAt": 1795799744943,
-      "updatedAt": 1795799744943
+      "updatedAt": 1795867993583,
+      "deletedAt": 1795867993583
     },
     {
       "id": "mess-f357857e-7713-4f07-b551-a0fe5b2efb47",
@@ -9782,7 +9950,8 @@
       "attachments": [],
       "index": 14,
       "createdAt": 1795799744977,
-      "updatedAt": 1795799744977
+      "updatedAt": 1795867993674,
+      "deletedAt": 1795867993674
     },
     {
       "id": "mess-593b27cc-2e93-4e73-a1c5-96263aaaff11",
@@ -9793,7 +9962,8 @@
       "attachments": [],
       "index": 15,
       "createdAt": 1795799745011,
-      "updatedAt": 1795799745011
+      "updatedAt": 1795867993783,
+      "deletedAt": 1795867993783
     },
     {
       "id": "mess-0f5f6c58-8dc3-4a5b-a44d-a6da55081f94",
@@ -9804,7 +9974,8 @@
       "attachments": [],
       "index": 16,
       "createdAt": 1795799745044,
-      "updatedAt": 1795799745044
+      "updatedAt": 1795867994066,
+      "deletedAt": 1795867994066
     },
     {
       "id": "mess-1b1d94e8-804d-475c-90cb-44f8a94c75c9",
@@ -9815,7 +9986,8 @@
       "attachments": [],
       "index": 17,
       "createdAt": 1795799745070,
-      "updatedAt": 1795799745070
+      "updatedAt": 1795867994426,
+      "deletedAt": 1795867994426
     },
     {
       "id": "mess-1eb49eb7-01ea-4016-a32e-53c716849be4",
@@ -9826,7 +9998,8 @@
       "attachments": [],
       "index": 18,
       "createdAt": 1795799745111,
-      "updatedAt": 1795799745111
+      "updatedAt": 1795867994498,
+      "deletedAt": 1795867994498
     },
     {
       "id": "mess-45b152b0-00a5-4299-a4fb-36d08f7913a0",
@@ -9837,7 +10010,8 @@
       "attachments": [],
       "index": 19,
       "createdAt": 1795799745141,
-      "updatedAt": 1795799745141
+      "updatedAt": 1795867994573,
+      "deletedAt": 1795867994573
     },
     {
       "id": "mess-4fdf46a0-dd03-4a37-8c31-9a87e346d661",
@@ -9848,7 +10022,8 @@
       "attachments": [],
       "index": 20,
       "createdAt": 1795799745208,
-      "updatedAt": 1795799745208
+      "updatedAt": 1795867994746,
+      "deletedAt": 1795867994746
     },
     {
       "id": "mess-1f5eb444-986b-4173-bb45-2ca628ad5867",
@@ -9859,7 +10034,8 @@
       "attachments": [],
       "index": 21,
       "createdAt": 1795799745245,
-      "updatedAt": 1795799745245
+      "updatedAt": 1795867994915,
+      "deletedAt": 1795867994915
     },
     {
       "id": "msg-usr-1795800392112",
@@ -9875,7 +10051,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795800392128,
-      "updatedAt": 1795800392128
+      "updatedAt": 1795867995265,
+      "deletedAt": 1795867995265
     },
     {
       "id": "msg-bot-1795800392112",
@@ -9936,8 +10113,9 @@
         "updatedAt": 1795800396916
       },
       "createdAt": 1795800392201,
-      "updatedAt": 1795800396961,
-      "error": false
+      "updatedAt": 1795867995416,
+      "error": false,
+      "deletedAt": 1795867995416
     },
     {
       "id": "msg-usr-1795800398268",
@@ -9953,7 +10131,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795800398279,
-      "updatedAt": 1795800398279
+      "updatedAt": 1795867995721,
+      "deletedAt": 1795867995721
     },
     {
       "id": "msg-bot-1795800398268",
@@ -9978,7 +10157,8 @@
         "revisedPrompt": "hi"
       },
       "createdAt": 1795800398340,
-      "updatedAt": 1795800400380
+      "updatedAt": 1795867995864,
+      "deletedAt": 1795867995864
     },
     {
       "id": "msg-usr-1795800411819",
@@ -9994,7 +10174,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795800411832,
-      "updatedAt": 1795800411832
+      "updatedAt": 1795867996082,
+      "deletedAt": 1795867996072
     },
     {
       "id": "msg-bot-1795800411819",
@@ -10019,7 +10200,8 @@
         "revisedPrompt": "hi"
       },
       "createdAt": 1795800411920,
-      "updatedAt": 1795800415319
+      "updatedAt": 1795867996333,
+      "deletedAt": 1795867996333
     },
     {
       "id": "msg-usr-1795800453789",
@@ -10035,7 +10217,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795800453802,
-      "updatedAt": 1795800453802
+      "updatedAt": 1795867997342,
+      "deletedAt": 1795867997342
     },
     {
       "id": "msg-bot-1795800453789",
@@ -10060,7 +10243,8 @@
         "revisedPrompt": "hi"
       },
       "createdAt": 1795800453843,
-      "updatedAt": 1795800456893
+      "updatedAt": 1795867997839,
+      "deletedAt": 1795867997839
     },
     {
       "id": "msg-usr-1795801699417",
@@ -10076,7 +10260,8 @@
       "timezone": "Asia/Calcutta",
       "imageGeneration": null,
       "createdAt": 1795801699483,
-      "updatedAt": 1795801699483
+      "updatedAt": 1795867997981,
+      "deletedAt": 1795867997981
     },
     {
       "id": "msg-bot-1795801699417",
@@ -10092,7 +10277,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795801699537,
-      "updatedAt": 1795801727860
+      "updatedAt": 1795867998179,
+      "deletedAt": 1795867998179
     },
     {
       "id": "msg-usr-1795802801447",
@@ -10108,7 +10294,8 @@
       "timezone": "Asia/Calcutta",
       "imageGeneration": null,
       "createdAt": 1795802801480,
-      "updatedAt": 1795802801480
+      "updatedAt": 1795867998263,
+      "deletedAt": 1795867998263
     },
     {
       "id": "msg-bot-1795802801447",
@@ -10124,7 +10311,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795802801550,
-      "updatedAt": 1795802814131
+      "updatedAt": 1795867998330,
+      "deletedAt": 1795867998330
     },
     {
       "id": "msg-usr-1795803766184",
@@ -10140,7 +10328,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795803766357,
-      "updatedAt": 1795803766357
+      "updatedAt": 1795867998438,
+      "deletedAt": 1795867998438
     },
     {
       "id": "msg-bot-1795803766184",
@@ -10156,7 +10345,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795803766485,
-      "updatedAt": 1795803770058
+      "updatedAt": 1795867998527,
+      "deletedAt": 1795867998527
     },
     {
       "id": "msg-usr-1795804239846",
@@ -10172,7 +10362,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795804239908,
-      "updatedAt": 1795804239908
+      "updatedAt": 1795867998661,
+      "deletedAt": 1795867998661
     },
     {
       "id": "msg-bot-1795804239846",
@@ -10188,7 +10379,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795804240059,
-      "updatedAt": 1795804249425
+      "updatedAt": 1795867998715,
+      "deletedAt": 1795867998715
     },
     {
       "id": "msg-usr-1795804258067",
@@ -10204,7 +10396,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795804258087,
-      "updatedAt": 1795804258087
+      "updatedAt": 1795867998799,
+      "deletedAt": 1795867998799
     },
     {
       "id": "msg-bot-1795804258067",
@@ -10220,7 +10413,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795804258167,
-      "updatedAt": 1795804262251
+      "updatedAt": 1795867998862,
+      "deletedAt": 1795867998862
     },
     {
       "id": "msg-usr-1795804266581",
@@ -10236,7 +10430,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795804266596,
-      "updatedAt": 1795804266596
+      "updatedAt": 1795867999031,
+      "deletedAt": 1795867999031
     },
     {
       "id": "msg-bot-1795804266581",
@@ -10252,7 +10447,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795804266656,
-      "updatedAt": 1795804272664
+      "updatedAt": 1795867999314,
+      "deletedAt": 1795867999314
     },
     {
       "id": "msg-usr-1795804285009",
@@ -10268,7 +10464,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795804285024,
-      "updatedAt": 1795804285024
+      "updatedAt": 1795868000046,
+      "deletedAt": 1795868000046
     },
     {
       "id": "msg-bot-1795804285009",
@@ -10284,7 +10481,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795804285075,
-      "updatedAt": 1795804307712
+      "updatedAt": 1795868000242,
+      "deletedAt": 1795868000242
     },
     {
       "id": "msg-usr-1795804391099",
@@ -10300,7 +10498,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795804391112,
-      "updatedAt": 1795804391112
+      "updatedAt": 1795868000777,
+      "deletedAt": 1795868000777
     },
     {
       "id": "msg-bot-1795804391099",
@@ -10327,7 +10526,8 @@
         "completedAt": 1795804397102
       },
       "createdAt": 1795804391150,
-      "updatedAt": 1795804397314
+      "updatedAt": 1795868001178,
+      "deletedAt": 1795868001178
     },
     {
       "id": "msg-usr-1795804408421",
@@ -10343,7 +10543,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795804408439,
-      "updatedAt": 1795804408439
+      "updatedAt": 1795868001400,
+      "deletedAt": 1795868001400
     },
     {
       "id": "msg-bot-1795804408421",
@@ -10370,7 +10571,8 @@
         "completedAt": 1795804412837
       },
       "createdAt": 1795804408485,
-      "updatedAt": 1795804412925
+      "updatedAt": 1795868001963,
+      "deletedAt": 1795868001963
     },
     {
       "id": "msg-usr-1795804706689",
@@ -10386,7 +10588,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795804706758,
-      "updatedAt": 1795804706758
+      "updatedAt": 1795868003328,
+      "deletedAt": 1795868003328
     },
     {
       "id": "msg-bot-1795804706689",
@@ -10413,7 +10616,8 @@
         "completedAt": 1795804713365
       },
       "createdAt": 1795804707003,
-      "updatedAt": 1795804713546
+      "updatedAt": 1795868003791,
+      "deletedAt": 1795868003791
     },
     {
       "id": "msg-usr-1795804730893",
@@ -10429,7 +10633,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795804730913,
-      "updatedAt": 1795804730913
+      "updatedAt": 1795868004143,
+      "deletedAt": 1795868004143
     },
     {
       "id": "msg-bot-1795804730893",
@@ -10445,7 +10650,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795804730979,
-      "updatedAt": 1795804736886
+      "updatedAt": 1795868004596,
+      "deletedAt": 1795868004596
     },
     {
       "id": "msg-usr-1795804995498",
@@ -10461,7 +10667,8 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795804995521,
-      "updatedAt": 1795804995521
+      "updatedAt": 1795868005251,
+      "deletedAt": 1795868005251
     },
     {
       "id": "msg-bot-1795804995498",
@@ -10477,7 +10684,755 @@
       "timezone": null,
       "imageGeneration": null,
       "createdAt": 1795804995588,
-      "updatedAt": 1795805001581
+      "updatedAt": 1795868005569,
+      "deletedAt": 1795868005569
+    },
+    {
+      "id": "msg-usr-1795852067308",
+      "conversationId": "conv-1795804706689-kkus4",
+      "role": "user",
+      "text": "hi",
+      "status": "completed",
+      "generationId": null,
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795852067380,
+      "updatedAt": 1795868005695,
+      "deletedAt": 1795868005695
+    },
+    {
+      "id": "msg-bot-1795852067308",
+      "conversationId": "conv-1795804706689-kkus4",
+      "role": "bot",
+      "text": "",
+      "status": "streaming",
+      "generationId": "gen-1795852067308-cksqti",
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795852067468,
+      "updatedAt": 1795868005761,
+      "deletedAt": 1795868005761
+    },
+    {
+      "id": "msg-bot-1795852072142",
+      "conversationId": "conv-1795804706689-kkus4",
+      "role": "bot",
+      "text": "Hello. How can I assist you today?",
+      "status": "completed",
+      "generationId": "gen-1795852072142-u5rkx1",
+      "sources": [],
+      "attachments": [],
+      "createdAt": 1795852072265,
+      "updatedAt": 1795868005892,
+      "deletedAt": 1795868005892
+    },
+    {
+      "id": "msg-usr-1795852087571",
+      "conversationId": "conv-1795852087571-qdigo",
+      "role": "user",
+      "text": "hi",
+      "status": "completed",
+      "generationId": null,
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795852087590,
+      "updatedAt": 1795868007277,
+      "deletedAt": 1795868007277
+    },
+    {
+      "id": "msg-bot-1795852087571",
+      "conversationId": "conv-1795852087571-qdigo",
+      "role": "bot",
+      "text": "Hello. I'm ZyroChat, your professional AI workspace assistant.\n\nI can help you with:\n\n- **Chat and research**: Synthesizing information and answering complex queries.\n- **Writing and document creation**: Drafting, editing, and structuring content.\n- **Coding and software architecture**: Writing, debugging, and reviewing code across languages.\n- **File and data analysis**: Extracting insights from attached documents and datasets.\n- **Brainstorming and productivity**: Project planning, workflow optimization, and ideation.\n\nHow can I help you today? If you have files to analyze or code to review, feel free to attach them.",
+      "status": "completed",
+      "generationId": "gen-1795852087571-t9qzmo",
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795852087679,
+      "updatedAt": 1795868007626,
+      "deletedAt": 1795868007626
+    },
+    {
+      "id": "msg-usr-1795852100842",
+      "conversationId": "conv-1795852087571-qdigo",
+      "role": "user",
+      "text": "how are you",
+      "status": "completed",
+      "generationId": null,
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795852100858,
+      "updatedAt": 1795868007874,
+      "deletedAt": 1795868007874
+    },
+    {
+      "id": "msg-bot-1795852100842",
+      "conversationId": "conv-1795852087571-qdigo",
+      "role": "bot",
+      "text": "I'm doing well—ready and set to assist. \n\nWhat would you like to tackle today? Whether it's research, writing, coding, or brainstorming, just let me know.",
+      "status": "completed",
+      "generationId": "gen-1795852100842-r2f2sd",
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795852100962,
+      "updatedAt": 1795868008243,
+      "deletedAt": 1795868008243
+    },
+    {
+      "id": "msg-usr-1795852217602",
+      "conversationId": "conv-1795852087571-qdigo",
+      "role": "user",
+      "text": "hi",
+      "status": "completed",
+      "generationId": null,
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795852217616,
+      "updatedAt": 1795868008366,
+      "deletedAt": 1795868008366
+    },
+    {
+      "id": "msg-bot-1795852217602",
+      "conversationId": "conv-1795852087571-qdigo",
+      "role": "bot",
+      "text": "Hi there! How can I help you today?",
+      "status": "completed",
+      "generationId": "gen-1795852217602-rheeg3",
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795852217657,
+      "updatedAt": 1795868009070,
+      "deletedAt": 1795868009070
+    },
+    {
+      "id": "msg-usr-1795852226352",
+      "conversationId": "conv-1795852087571-qdigo",
+      "role": "user",
+      "text": "hjipsdjcp",
+      "status": "completed",
+      "generationId": null,
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795852226363,
+      "updatedAt": 1795868009375,
+      "deletedAt": 1795868009375
+    },
+    {
+      "id": "msg-bot-1795852226352",
+      "conversationId": "conv-1795852087571-qdigo",
+      "role": "bot",
+      "text": "",
+      "status": "streaming",
+      "generationId": "gen-1795852226352-9w0tmp",
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795852226409,
+      "updatedAt": 1795868009491,
+      "deletedAt": 1795868009491
+    },
+    {
+      "id": "msg-usr-1795852232228",
+      "conversationId": "conv-1795852087571-qdigo",
+      "role": "user",
+      "text": "hi",
+      "status": "completed",
+      "generationId": null,
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795852232251,
+      "updatedAt": 1795868009823,
+      "deletedAt": 1795868009823
+    },
+    {
+      "id": "msg-bot-1795852232228",
+      "conversationId": "conv-1795852087571-qdigo",
+      "role": "bot",
+      "text": "Hello! How can I assist you today?",
+      "status": "completed",
+      "generationId": "gen-1795852232228-gcadoo",
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795852232305,
+      "updatedAt": 1795868010059,
+      "deletedAt": 1795868010059
+    },
+    {
+      "id": "msg-usr-1795860722253",
+      "conversationId": "conv-1795852087571-qdigo",
+      "role": "user",
+      "text": "hello zyro",
+      "status": "completed",
+      "generationId": null,
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795860722974,
+      "updatedAt": 1795868010175,
+      "deletedAt": 1795868010175
+    },
+    {
+      "id": "msg-usr-1795860755191",
+      "conversationId": "conv-1795852087571-qdigo",
+      "role": "user",
+      "text": "hello zyro",
+      "status": "completed",
+      "generationId": null,
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795860755442,
+      "updatedAt": 1795868010325,
+      "deletedAt": 1795868010325
+    },
+    {
+      "id": "msg-bot-1795860755191",
+      "conversationId": "conv-1795852087571-qdigo",
+      "role": "bot",
+      "text": "Hello! I'm here and ready to help.\n\nWhat can I assist you with? Some things I can do:\n\n- **Research & answers** on any topic\n- **Writing** — documents, emails, reports\n- **Coding** — write, debug, or review code\n- **Data & file analysis** — attach a file and I'll dig in\n- **Planning & brainstorming** — projects, workflows, ideas\n\nJust describe what you need.",
+      "status": "completed",
+      "generationId": "gen-1795860755191-3h09kx",
+      "sources": [],
+      "attachments": [],
+      "createdAt": 1795860755560,
+      "updatedAt": 1795868010459,
+      "deletedAt": 1795868010459
+    },
+    {
+      "id": "msg-usr-1795863000169",
+      "conversationId": "conv-1795852087571-qdigo",
+      "role": "user",
+      "text": "hi",
+      "status": "completed",
+      "generationId": null,
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795863000228,
+      "updatedAt": 1795868010692,
+      "deletedAt": 1795868010692
+    },
+    {
+      "id": "msg-bot-1795863000169",
+      "conversationId": "conv-1795852087571-qdigo",
+      "role": "bot",
+      "text": "Hello! What can I help you with?",
+      "status": "completed",
+      "generationId": "gen-1795863000169-kv6fld",
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795863000298,
+      "updatedAt": 1795868010904,
+      "deletedAt": 1795868010904
+    },
+    {
+      "id": "msg-usr-1795867077620",
+      "conversationId": "conv-1795852087571-qdigo",
+      "role": "user",
+      "text": "hi",
+      "status": "completed",
+      "generationId": null,
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795867077633,
+      "updatedAt": 1795868011091,
+      "deletedAt": 1795868011091
+    },
+    {
+      "id": "msg-bot-1795867077620",
+      "conversationId": "conv-1795852087571-qdigo",
+      "role": "bot",
+      "text": "Hello! Great to hear from you. 😊\n\nWhat can I help you with today? Whether it's research, writing, coding, file analysis, or brainstorming — just let me know!",
+      "status": "completed",
+      "generationId": "gen-1795867077620-7zd0or",
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795867077690,
+      "updatedAt": 1795868011217,
+      "deletedAt": 1795868011217
+    },
+    {
+      "id": "msg-usr-1795867892463",
+      "conversationId": "conv-1795852087571-qdigo",
+      "role": "user",
+      "text": "hi",
+      "status": "completed",
+      "generationId": null,
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795867892595,
+      "updatedAt": 1795868011332,
+      "deletedAt": 1795868011332
+    },
+    {
+      "id": "msg-bot-1795867892463",
+      "conversationId": "conv-1795852087571-qdigo",
+      "role": "bot",
+      "text": "Hello again! 👋\n\nI'm here whenever you're ready. If you're not sure where to start, here are a few things I can do right now:\n\n- **Answer a question** on any topic\n- **Write or edit** an email, report, or document\n- **Review or debug code** — just paste it in\n- **Analyze a file** — attach it and I'll extract the insights\n- **Brainstorm ideas** for a project or problem\n\nWhat's on your mind?",
+      "status": "completed",
+      "generationId": "gen-1795867892463-szvx4n",
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795867892677,
+      "updatedAt": 1795868011425,
+      "deletedAt": 1795868011425
+    },
+    {
+      "id": "msg-usr-1795869112546",
+      "conversationId": "conv-img-1795197414225",
+      "role": "user",
+      "text": "A serene futuristic mountain observatory under a starry twilight sky, ultra-detailed",
+      "status": "completed",
+      "generationId": null,
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795869112609,
+      "updatedAt": 1795869112609
+    },
+    {
+      "id": "msg-bot-1795869112546",
+      "conversationId": "conv-img-1795197414225",
+      "role": "bot",
+      "text": "",
+      "status": "completed",
+      "generationId": "gen-img-1795869112546-ujvxwj",
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": {
+        "id": "gen-img-1795869112546-ujvxwj",
+        "prompt": "A serene futuristic mountain observatory under a starry twilight sky, ultra-detailed",
+        "aspectRatio": "1:1",
+        "status": "completed",
+        "imageUrl": "/api/images/files/img-1795869112724-q422ma.jpg",
+        "width": 1024,
+        "height": 1024,
+        "revisedPrompt": "A serene futuristic mountain observatory under a starry twilight sky, ultra-detailed",
+        "createdAt": 1795869112724,
+        "completedAt": 1795869120493
+      },
+      "createdAt": 1795869112656,
+      "updatedAt": 1795869120579
+    },
+    {
+      "id": "msg-usr-1795869561559",
+      "conversationId": "conv-img-1795197414225",
+      "role": "user",
+      "text": "hi",
+      "status": "completed",
+      "generationId": null,
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795869562795,
+      "updatedAt": 1795869562795
+    },
+    {
+      "id": "msg-bot-1795869561559",
+      "conversationId": "conv-img-1795197414225",
+      "role": "bot",
+      "text": "Hello! How can I assist you today? Whether you're looking to generate that futuristic observatory concept, brainstorm related ideas, or need help with a project—just let me know.",
+      "status": "completed",
+      "generationId": "gen-1795869561559-cywiyz",
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795869563284,
+      "updatedAt": 1795869570634
+    },
+    {
+      "id": "msg-usr-1795869576863",
+      "conversationId": "conv-img-1795197414225",
+      "role": "user",
+      "text": "hi",
+      "status": "completed",
+      "generationId": null,
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795869576897,
+      "updatedAt": 1795869576897
+    },
+    {
+      "id": "msg-bot-1795869576863",
+      "conversationId": "conv-img-1795197414225",
+      "role": "bot",
+      "text": "Hi there! Is there something specific you'd like to work on? I can help with:\n\n- **Creative writing** – fleshing out that observatory scene into a story or prompt\n- **Technical specs** – designing the architecture, optics, or environmental systems\n- **Code/Visualization** – a Three.js/WebGL scene, a Python script for star-field generation, etc.\n- **Research** – real-world observatory precedents, high-altitude construction, or twilight sky physics\n\nJust let me know the direction you want to take.",
+      "status": "completed",
+      "generationId": "gen-1795869576863-e604lm",
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795869577102,
+      "updatedAt": 1795869582898
+    },
+    {
+      "id": "msg-usr-1795869591672",
+      "conversationId": "conv-img-1795197414225",
+      "role": "user",
+      "text": "hi",
+      "status": "completed",
+      "generationId": null,
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795869591701,
+      "updatedAt": 1795869591701
+    },
+    {
+      "id": "msg-bot-1795869591672",
+      "conversationId": "conv-img-1795197414225",
+      "role": "bot",
+      "text": "",
+      "status": "completed",
+      "generationId": "gen-img-1795869591672-g21ih4",
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": {
+        "id": "gen-img-1795869591672-g21ih4",
+        "prompt": "hi",
+        "aspectRatio": "1:1",
+        "status": "completed",
+        "imageUrl": "/api/images/files/img-1795869591888-6oku9p.jpg",
+        "width": 1024,
+        "height": 1024,
+        "revisedPrompt": "hi",
+        "createdAt": 1795869591888,
+        "completedAt": 1795869596834
+      },
+      "createdAt": 1795869591775,
+      "updatedAt": 1795869597221
+    },
+    {
+      "id": "msg-usr-1795873566034",
+      "conversationId": "conv-img-1795197414225",
+      "role": "user",
+      "text": "h",
+      "status": "completed",
+      "generationId": null,
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795873566329,
+      "updatedAt": 1795873566329
+    },
+    {
+      "id": "msg-bot-1795873566034",
+      "conversationId": "conv-img-1795197414225",
+      "role": "bot",
+      "text": "",
+      "status": "generating",
+      "generationId": "gen-img-1795873566034-v9x13u",
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": {
+        "id": "gen-img-1795873566034-v9x13u",
+        "prompt": "h",
+        "aspectRatio": "1:1",
+        "status": "generating",
+        "createdAt": 1795873566034
+      },
+      "createdAt": 1795873566467,
+      "updatedAt": 1795873566467
+    },
+    {
+      "id": "msg-usr-1795873782328",
+      "conversationId": "conv-img-1795197414225",
+      "role": "user",
+      "text": "hi",
+      "status": "completed",
+      "generationId": null,
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795873782557,
+      "updatedAt": 1795873782557
+    },
+    {
+      "id": "msg-bot-1795873782328",
+      "conversationId": "conv-img-1795197414225",
+      "role": "bot",
+      "text": "Hello! I'm ZyroChat—your professional AI workspace assistant. \n\nI noticed your first message: *\"A serene futuristic mountain observatory under a starry twilight sky, ultra-detailed.\"* Are you looking to:\n\n- Generate an image prompt or description for that scene?\n- Brainstorm architectural or optical details?\n- Code a Three.js/WebGL visualization?\n- Something else entirely?\n\nLet me know how I can help, and I'll get right to it.",
+      "status": "completed",
+      "generationId": "gen-1795873782328-54m3ct",
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795873782627,
+      "updatedAt": 1795873789292
+    },
+    {
+      "id": "msg-usr-1795874711231",
+      "conversationId": "conv-img-1795197414225",
+      "role": "user",
+      "text": "hi",
+      "status": "completed",
+      "generationId": null,
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795874711356,
+      "updatedAt": 1795874711356
+    },
+    {
+      "id": "msg-bot-1795874711231",
+      "conversationId": "conv-img-1795197414225",
+      "role": "bot",
+      "text": "Hello! 👋 I'm **ZyroChat**, your professional AI workspace assistant.\n\nEarlier you described: *“A serene futuristic mountain observatory under a starry twilight sky, ultra-detailed.”*\n\nHow would you like to develop this idea? Here are some options:\n\n| Option | What I can do |\n|--------|---------------|\n| **Scene writing** | Craft a rich prose vignette describing the mountain, the observatory, and the twilight sky. |\n| **Architectural sketch** | Outline structural elements, materials, glass panels, solar arrays, etc. |\n| **Technical specs** | Detail optics, sensor placement, thermal control, lighting at dusk. |\n| **Code / Visualization** | Generate Three.js/WebGL scene, Python star-field data, or a render pipeline. |\n| **Research & inspiration** | Compare with existing high-altitude observatories (e.g., Mauna Kea, Atacama) and atmospheric physics. |\n\nJust tell me which path—or any other angle—and I’ll deliver a polished, ready-to-use artifact.",
+      "status": "completed",
+      "generationId": "gen-1795874711231-cou7me",
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795874711415,
+      "updatedAt": 1795874715224
+    },
+    {
+      "id": "msg-usr-1795874787322",
+      "conversationId": "conv-img-1795197414225",
+      "role": "user",
+      "text": "hi",
+      "status": "completed",
+      "generationId": null,
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795874787343,
+      "updatedAt": 1795874787343
+    },
+    {
+      "id": "msg-bot-1795874787322",
+      "conversationId": "conv-img-1795197414225",
+      "role": "bot",
+      "text": "",
+      "status": "completed",
+      "generationId": "gen-img-1795874787322-r0kouq",
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": {
+        "id": "gen-img-1795874787322-r0kouq",
+        "prompt": "hi",
+        "aspectRatio": "1:1",
+        "status": "completed",
+        "imageUrl": "/api/images/files/img-1795874787547-86y7zf.jpg",
+        "width": 1024,
+        "height": 1024,
+        "revisedPrompt": "hi",
+        "createdAt": 1795874787547,
+        "completedAt": 1795874794802
+      },
+      "createdAt": 1795874787426,
+      "updatedAt": 1795874794932
+    },
+    {
+      "id": "msg-usr-1795874830687",
+      "conversationId": "conv-img-1795197414225",
+      "role": "user",
+      "text": "hwello",
+      "status": "completed",
+      "generationId": null,
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795874830710,
+      "updatedAt": 1795874830710
+    },
+    {
+      "id": "msg-bot-1795874830687",
+      "conversationId": "conv-img-1795197414225",
+      "role": "bot",
+      "text": "",
+      "status": "completed",
+      "generationId": "gen-img-1795874830687-73c2lu",
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": {
+        "id": "gen-img-1795874830687-73c2lu",
+        "prompt": "hwello",
+        "aspectRatio": "1:1",
+        "status": "completed",
+        "imageUrl": "/api/images/files/img-1795874830838-ast917.jpg",
+        "width": 1024,
+        "height": 1024,
+        "revisedPrompt": "hwello",
+        "createdAt": 1795874830838,
+        "completedAt": 1795874832693
+      },
+      "createdAt": 1795874830761,
+      "updatedAt": 1795874832812
+    },
+    {
+      "id": "msg-usr-1795874846413",
+      "conversationId": "conv-img-1795197414225",
+      "role": "user",
+      "text": "helloscs",
+      "status": "completed",
+      "generationId": null,
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": null,
+      "createdAt": 1795874846442,
+      "updatedAt": 1795874846442
+    },
+    {
+      "id": "msg-bot-1795874846413",
+      "conversationId": "conv-img-1795197414225",
+      "role": "bot",
+      "text": "",
+      "status": "completed",
+      "generationId": "gen-img-1795874846413-tblnb3",
+      "requestId": null,
+      "sources": [],
+      "attachments": [],
+      "hour": null,
+      "timezone": null,
+      "imageGeneration": {
+        "id": "gen-img-1795874846413-tblnb3",
+        "prompt": "helloscs",
+        "aspectRatio": "1:1",
+        "status": "completed",
+        "imageUrl": "/api/images/files/img-1795874846627-i1tyvr.jpg",
+        "width": 1024,
+        "height": 1024,
+        "revisedPrompt": "helloscs",
+        "createdAt": 1795874846627,
+        "completedAt": 1795874855618
+      },
+      "createdAt": 1795874846505,
+      "updatedAt": 1795874855731
     }
   ],
   "knowledge_bases": [
@@ -10757,6 +11712,64 @@
       "createdBy": "usr-admin",
       "createdAt": 1793456496680,
       "updatedAt": 1793456496680
+    },
+    {
+      "id": "work-3fd604db-a5fe-48d9-8cdb-839425badf4c",
+      "workspaceId": "ws-default",
+      "name": "Market Research & Executive Briefing (Copy)",
+      "description": "Takes an industry query, conducts organic web research, synthesizes competitive findings, and outputs a formatted markdown brief.",
+      "nodes": [
+        {
+          "id": "node-1",
+          "type": "Input",
+          "title": "Target Topic",
+          "config": {
+            "defaultValue": "Indian EdTech Market 2026"
+          }
+        },
+        {
+          "id": "node-2",
+          "type": "WebSearch",
+          "title": "Web Research",
+          "config": {
+            "maxResults": 5
+          }
+        },
+        {
+          "id": "node-3",
+          "type": "AI",
+          "title": "Synthesize Findings",
+          "config": {
+            "promptTemplate": "Summarize key market trends and competitors from the search results."
+          }
+        },
+        {
+          "id": "node-4",
+          "type": "Output",
+          "title": "Executive Report",
+          "config": {
+            "format": "markdown"
+          }
+        }
+      ],
+      "edges": [
+        {
+          "from": "node-1",
+          "to": "node-2"
+        },
+        {
+          "from": "node-2",
+          "to": "node-3"
+        },
+        {
+          "from": "node-3",
+          "to": "node-4"
+        }
+      ],
+      "status": "draft",
+      "createdBy": "usr-admin",
+      "createdAt": 1795860993105,
+      "updatedAt": 1795860993105
     }
   ],
   "workflow_runs": [
@@ -10920,6 +11933,29 @@
       "durationMs": 2342,
       "createdAt": 1795712759769,
       "updatedAt": 1795712759769
+    },
+    {
+      "id": "work-c4878ab9-ba95-4343-9b9c-a14e3b98b0cf",
+      "workflowId": "work-3fd604db-a5fe-48d9-8cdb-839425badf4c",
+      "status": "completed",
+      "inputs": {
+        "query": "Electric Vehicle market growth in 2026"
+      },
+      "outputs": "### AI Synthesis Report\n\n**Task**: Summarize key market trends and competitors from the search results.\n\n**Processed Information**:\n[1] \"Physics Wallah\" (wikipedia.org)\nURL: https://en.wikipedia.org/wiki/Physics_Wallah\nSummary: Minted Edtech Unicorn\". Forbes India. Retrieved 3 March 2024. Gupta, Aryaman (7 December 2022). \"PhysicsWallah, the unassuming underdog among ed - tech firms\n\n[2] \"Big Tech\" (wikipedia.org)\nURL: https://en.wikipedia.org/wiki/Big_Tech\nSummary: Composite stock market index, surviving tech startups expanded their market share and became dominant in their markets . The term Big Tech began to appear\n\n[3] \"...\n\n*Analysis successfully concluded.*",
+      "logs": [
+        "[2026-11-28T10:16:34.702Z] Workflow \"Market Research & Executive Briefing (Copy)\" started execution.",
+        "Running Node [Target Topic] (Input)...",
+        "Running Node [Web Research] (WebSearch)...",
+        "WebSearch retrieved 4 sources.",
+        "Running Node [Synthesize Findings] (AI)...",
+        "AI node completed synthesis.",
+        "Running Node [Executive Report] (Output)...",
+        "Output generated: ### AI Synthesis Report\n\n**Task**: Summarize key market trends and competitors f...",
+        "[2026-11-28T10:16:36.587Z] Workflow completed in 1885ms."
+      ],
+      "durationMs": 1885,
+      "createdAt": 1795860996587,
+      "updatedAt": 1795860996587
     }
   ],
   "connectors": [
@@ -12131,6 +13167,141 @@
       "timestamp": 1795804307257,
       "createdAt": 1795804307257,
       "updatedAt": 1795804307257
+    },
+    {
+      "id": "audi-bc6e4882-fd2a-441f-aff0-b62058440deb",
+      "userId": "usr-admin",
+      "workspaceId": "ws-default",
+      "action": "workflow_executed",
+      "targetType": "workflow",
+      "targetId": "work-3fd604db-a5fe-48d9-8cdb-839425badf4c",
+      "details": {
+        "success": true
+      },
+      "ip": "::1",
+      "timestamp": 1795860996699,
+      "createdAt": 1795860996699,
+      "updatedAt": 1795860996699
+    },
+    {
+      "id": "audi-fece0dc8-565e-49ce-bb9c-7d67ed7a68d5",
+      "userId": "usr-admin",
+      "workspaceId": "ws-default",
+      "action": "account_restored",
+      "targetType": "user",
+      "targetId": "usr-1795865604443-v7xe3",
+      "details": {
+        "status": "active"
+      },
+      "ip": "::1",
+      "timestamp": 1795868064592,
+      "createdAt": 1795868064592,
+      "updatedAt": 1795868064592
+    },
+    {
+      "id": "audi-dc7ded33-e66c-4948-92ad-276d77f17cca",
+      "userId": "usr-admin",
+      "workspaceId": "ws-default",
+      "action": "account_restored",
+      "targetType": "user",
+      "targetId": "usr-1795865604443-v7xe3",
+      "details": {
+        "status": "active"
+      },
+      "ip": "::1",
+      "timestamp": 1795868066227,
+      "createdAt": 1795868066227,
+      "updatedAt": 1795868066227
+    },
+    {
+      "id": "audi-70f017fd-88f4-4e1f-b6fb-f5929754e41e",
+      "userId": "usr-admin",
+      "workspaceId": "ws-default",
+      "action": "account_suspended",
+      "targetType": "user",
+      "targetId": "usr-member-1",
+      "details": {
+        "status": "suspended"
+      },
+      "ip": "::1",
+      "timestamp": 1795868074815,
+      "createdAt": 1795868074815,
+      "updatedAt": 1795868074815
+    },
+    {
+      "id": "audi-20a48305-5451-490d-865a-26c7d21743a2",
+      "userId": "usr-admin",
+      "workspaceId": "ws-default",
+      "action": "account_suspended",
+      "targetType": "user",
+      "targetId": "usr-1795865604443-v7xe3",
+      "details": {
+        "status": "suspended"
+      },
+      "ip": "::1",
+      "timestamp": 1795868081206,
+      "createdAt": 1795868081206,
+      "updatedAt": 1795868081206
+    },
+    {
+      "id": "audi-00551870-69d6-44fa-a424-f7ae6892a8d4",
+      "userId": "usr-admin",
+      "workspaceId": "ws-default",
+      "action": "account_restored",
+      "targetType": "user",
+      "targetId": "usr-1795865604443-v7xe3",
+      "details": {
+        "status": "active"
+      },
+      "ip": "::1",
+      "timestamp": 1795868126775,
+      "createdAt": 1795868126775,
+      "updatedAt": 1795868126775
+    },
+    {
+      "id": "audi-30992d9f-65bf-4f4c-afc4-45674a6343eb",
+      "userId": "usr-admin",
+      "workspaceId": "ws-default",
+      "action": "account_suspended",
+      "targetType": "user",
+      "targetId": "usr-1795865604443-v7xe3",
+      "details": {
+        "status": "suspended"
+      },
+      "ip": "::1",
+      "timestamp": 1795868137538,
+      "createdAt": 1795868137538,
+      "updatedAt": 1795868137538
+    },
+    {
+      "id": "audi-8413ae1a-a61c-48fe-8be6-2d9990bbe891",
+      "userId": "usr-admin",
+      "workspaceId": "ws-default",
+      "action": "account_restored",
+      "targetType": "user",
+      "targetId": "usr-1795865579808-3qj9u",
+      "details": {
+        "status": "active"
+      },
+      "ip": "::1",
+      "timestamp": 1795869051595,
+      "createdAt": 1795869051595,
+      "updatedAt": 1795869051595
+    },
+    {
+      "id": "audi-cfb06975-8e58-43d6-aed9-3817f41a338c",
+      "userId": "usr-admin",
+      "workspaceId": "ws-default",
+      "action": "account_suspended",
+      "targetType": "user",
+      "targetId": "usr-1795865579808-3qj9u",
+      "details": {
+        "status": "suspended"
+      },
+      "ip": "::1",
+      "timestamp": 1795869055031,
+      "createdAt": 1795869055031,
+      "updatedAt": 1795869055031
     }
   ],
   "feedback": [
@@ -12421,7 +13592,99 @@
       "updatedAt": 1795715812304
     }
   ],
-  "system_errors": [],
+  "system_errors": [
+    {
+      "id": "err-d39444e4-9309-4c7b-a6b3-7c5c3fb8b68d",
+      "errorId": "err-d39444e4-9309-4c7b-a6b3-7c5c3fb8b68d",
+      "service": "express",
+      "endpoint": "POST /api/admin/users/usr-1795865579808-3qj9u/restore",
+      "userId": "usr-admin",
+      "workspaceId": "ws-default",
+      "message": "localDb.table(...).updateById is not a function",
+      "stack": "TypeError: localDb.table(...).updateById is not a function\n    at Object.updateUserStatus (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\services\\authStore.js:216:26)\n    at C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\routes\\adminRoutes.js:129:37\n    at Layer.handleRequest (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\layer.js:152:17)\n    at next (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\route.js:157:13)\n    at Route.dispatch (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\route.js:117:3)\n    at handle (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:435:11)\n    at Layer.handleRequest (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\layer.js:152:17)\n    at C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:295:15\n    at param (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:600:14)\n    at param (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:610:14)",
+      "timestamp": 1795866132139,
+      "createdAt": 1795866132148,
+      "updatedAt": 1795866132148
+    },
+    {
+      "id": "err-79032e0d-0bd6-4de0-ad4a-77a4db179940",
+      "errorId": "err-79032e0d-0bd6-4de0-ad4a-77a4db179940",
+      "service": "express",
+      "endpoint": "POST /api/admin/users/usr-1795865604443-v7xe3/restore",
+      "userId": "usr-admin",
+      "workspaceId": "ws-default",
+      "message": "localDb.table(...).updateById is not a function",
+      "stack": "TypeError: localDb.table(...).updateById is not a function\n    at Object.updateUserStatus (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\services\\authStore.js:216:26)\n    at C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\routes\\adminRoutes.js:129:37\n    at Layer.handleRequest (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\layer.js:152:17)\n    at next (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\route.js:157:13)\n    at Route.dispatch (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\route.js:117:3)\n    at handle (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:435:11)\n    at Layer.handleRequest (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\layer.js:152:17)\n    at C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:295:15\n    at param (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:600:14)\n    at param (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:610:14)",
+      "timestamp": 1795866133360,
+      "createdAt": 1795866133377,
+      "updatedAt": 1795866133377
+    },
+    {
+      "id": "err-cbc992b7-67c6-4de0-a1b6-7e6280e90a97",
+      "errorId": "err-cbc992b7-67c6-4de0-a1b6-7e6280e90a97",
+      "service": "express",
+      "endpoint": "POST /api/admin/users/usr-1795865604443-v7xe3/restore",
+      "userId": "usr-admin",
+      "workspaceId": "ws-default",
+      "message": "localDb.table(...).updateById is not a function",
+      "stack": "TypeError: localDb.table(...).updateById is not a function\n    at Object.updateUserStatus (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\services\\authStore.js:216:26)\n    at C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\routes\\adminRoutes.js:129:37\n    at Layer.handleRequest (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\layer.js:152:17)\n    at next (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\route.js:157:13)\n    at Route.dispatch (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\route.js:117:3)\n    at handle (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:435:11)\n    at Layer.handleRequest (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\layer.js:152:17)\n    at C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:295:15\n    at param (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:600:14)\n    at param (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:610:14)",
+      "timestamp": 1795866133865,
+      "createdAt": 1795866133866,
+      "updatedAt": 1795866133866
+    },
+    {
+      "id": "err-6d4c0976-9cdc-43a4-b47e-82ac3a066b97",
+      "errorId": "err-6d4c0976-9cdc-43a4-b47e-82ac3a066b97",
+      "service": "express",
+      "endpoint": "POST /api/admin/users/usr-1795865604443-v7xe3/restore",
+      "userId": "usr-admin",
+      "workspaceId": "ws-default",
+      "message": "localDb.table(...).updateById is not a function",
+      "stack": "TypeError: localDb.table(...).updateById is not a function\n    at Object.updateUserStatus (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\services\\authStore.js:216:26)\n    at C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\routes\\adminRoutes.js:129:37\n    at Layer.handleRequest (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\layer.js:152:17)\n    at next (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\route.js:157:13)\n    at Route.dispatch (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\route.js:117:3)\n    at handle (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:435:11)\n    at Layer.handleRequest (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\layer.js:152:17)\n    at C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:295:15\n    at param (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:600:14)\n    at param (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:610:14)",
+      "timestamp": 1795866134475,
+      "createdAt": 1795866134475,
+      "updatedAt": 1795866134475
+    },
+    {
+      "id": "err-ec5cf59f-84fe-46a6-8d7e-3bac16188223",
+      "errorId": "err-ec5cf59f-84fe-46a6-8d7e-3bac16188223",
+      "service": "express",
+      "endpoint": "POST /api/admin/users/usr-1795865604443-v7xe3/restore",
+      "userId": "usr-admin",
+      "workspaceId": "ws-default",
+      "message": "localDb.table(...).updateById is not a function",
+      "stack": "TypeError: localDb.table(...).updateById is not a function\n    at Object.updateUserStatus (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\services\\authStore.js:216:26)\n    at C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\routes\\adminRoutes.js:129:37\n    at Layer.handleRequest (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\layer.js:152:17)\n    at next (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\route.js:157:13)\n    at Route.dispatch (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\route.js:117:3)\n    at handle (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:435:11)\n    at Layer.handleRequest (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\layer.js:152:17)\n    at C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:295:15\n    at param (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:600:14)\n    at param (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:610:14)",
+      "timestamp": 1795866135019,
+      "createdAt": 1795866135020,
+      "updatedAt": 1795866135020
+    },
+    {
+      "id": "err-fd64dd44-deac-4428-a468-51c08381f555",
+      "errorId": "err-fd64dd44-deac-4428-a468-51c08381f555",
+      "service": "express",
+      "endpoint": "POST /api/admin/users/usr-1795865604443-v7xe3/restore",
+      "userId": "usr-admin",
+      "workspaceId": "ws-default",
+      "message": "localDb.table(...).updateById is not a function",
+      "stack": "TypeError: localDb.table(...).updateById is not a function\n    at Object.updateUserStatus (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\services\\authStore.js:216:26)\n    at C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\routes\\adminRoutes.js:129:37\n    at Layer.handleRequest (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\layer.js:152:17)\n    at next (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\route.js:157:13)\n    at Route.dispatch (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\route.js:117:3)\n    at handle (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:435:11)\n    at Layer.handleRequest (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\layer.js:152:17)\n    at C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:295:15\n    at param (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:600:14)\n    at param (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:610:14)",
+      "timestamp": 1795866136215,
+      "createdAt": 1795866136215,
+      "updatedAt": 1795866136215
+    },
+    {
+      "id": "err-d2574bcb-3edf-4d30-9f7e-8ab38f6d1688",
+      "errorId": "err-d2574bcb-3edf-4d30-9f7e-8ab38f6d1688",
+      "service": "express",
+      "endpoint": "POST /api/admin/users/usr-1795865604443-v7xe3/restore",
+      "userId": "usr-admin",
+      "workspaceId": "ws-default",
+      "message": "localDb.table(...).updateById is not a function",
+      "stack": "TypeError: localDb.table(...).updateById is not a function\n    at Object.updateUserStatus (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\services\\authStore.js:216:26)\n    at C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\routes\\adminRoutes.js:129:37\n    at Layer.handleRequest (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\layer.js:152:17)\n    at next (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\route.js:157:13)\n    at Route.dispatch (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\route.js:117:3)\n    at handle (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:435:11)\n    at Layer.handleRequest (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\lib\\layer.js:152:17)\n    at C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:295:15\n    at param (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:600:14)\n    at param (C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\node_modules\\router\\index.js:610:14)",
+      "timestamp": 1795866136966,
+      "createdAt": 1795866136966,
+      "updatedAt": 1795866136966
+    }
+  ],
   "artifacts": [
     {
       "id": "art-1789816152090-wrkd9n",
@@ -14000,7 +15263,8 @@
       "partialText": "This is a fantastic prompt core for AI image generators (Midjourney, Stable Diffusion, DALL-E 3, Niji Journey) or for briefing a human artist.\n\nSince I am a text-based LLM, **I cannot generate images directly**. However, I can help you **expand this into a production-ready prompt**, write a **scene description** for a specific shot, or generate **code for a procedural art approximation** (e.g., SVG/Canvas).\n\n---\n\n### 1. Expanded Prompt Templates (Copy/Paste Ready)\n\n#### **Option A: Midjourney / Niji Journey (v6 / niji 6)**\n> **`anime style, Makoto Shinkai aesthetic, vibrant colors, detailed line art, [SUBJECT], dramatic volumetric lighting, god rays, hyper-detailed clouds, lens flare, chromatic aberration, ",
       "error": "This operation was aborted",
       "createdAt": 1795712682374,
-      "updatedAt": 1795712693414
+      "updatedAt": 1795867987636,
+      "deletedAt": 1795867987636
     },
     {
       "id": "gen-mgr-1795712904436",
@@ -14208,7 +15472,8 @@
       "partialText": "Hello! 👋 How can I assist you today?",
       "error": "",
       "createdAt": 1795715479218,
-      "updatedAt": 1795715483832
+      "updatedAt": 1795867987714,
+      "deletedAt": 1795867987714
     },
     {
       "id": "gen-mgr-1795715816315",
@@ -14286,7 +15551,8 @@
       "partialText": "Hello! How can I assist you today?",
       "error": "",
       "createdAt": 1795801699617,
-      "updatedAt": 1795801727757
+      "updatedAt": 1795868002113,
+      "deletedAt": 1795868002113
     },
     {
       "id": "gen-1795802801447-cd7629",
@@ -14299,7 +15565,8 @@
       "partialText": "Hello again. I'm here and ready to help.\n\nLooking back at your earlier messages, you were stacking a series of art-direction descriptors:\n\n- Anime / Makoto Shinkai aesthetic, vibrant colors, detailed line art\n- Cinematic 3D render, Octane, Unreal Engine 5, volumetric lighting\n- Epic fantasy digital painting, intricate detail, magical atmosphere\n- Clean minimalist vector art, flat design\n- \"Make a tiger\"\n\nIf your goal was a single consolidated image prompt, here is one that merges them coherently:\n\n```text title=\"tiger_prompt.txt\"\nA Bengal tiger, anime style with Makoto Shinkai aesthetic, vibrant saturated\ncolors, detailed line art, epic fantasy digital painting, intricate detail,\nmagical atmosphere, cinematic 3D render quality, Unreal Engine 5 / Octane\nlighting, strong volumetric god rays, atmospheric depth, dramatic rim light,\nultra-detailed fur, 8k --ar 16:9\n```\n\nNote that \"clean minimalist vector / flat design\" conflicts with the rest — that one needs to be a separate prompt if you want it.\n\nI can't generate images myself, but I can:\n1. Tune prompts for a specific tool (Midjourney, Niji, SDXL, DALL·E, Flux)\n2. Build an SVG or Canvas tiger illustration as live code\n3. Write a scene brief for a human artist\n\nWhich direction do you want?",
       "error": "",
       "createdAt": 1795802801609,
-      "updatedAt": 1795802813998
+      "updatedAt": 1795868002294,
+      "deletedAt": 1795868002294
     },
     {
       "id": "gen-1795803766184-m8x7eg",
@@ -14312,7 +15579,8 @@
       "partialText": "Hello. How can I help you today?",
       "error": "",
       "createdAt": 1795803766577,
-      "updatedAt": 1795803769740
+      "updatedAt": 1795868002363,
+      "deletedAt": 1795868002363
     },
     {
       "id": "gen-1795804239846-h6jj21",
@@ -14325,7 +15593,8 @@
       "partialText": "Hi there. 👋\n\nYou’ve said “hi” a few times now — is there something specific you’d like to dive into? (Prompts, code, writing, analysis, a quick chat… anything goes.)",
       "error": "",
       "createdAt": 1795804240200,
-      "updatedAt": 1795804249333
+      "updatedAt": 1795868002743,
+      "deletedAt": 1795868002743
     },
     {
       "id": "gen-1795804258067-6r1d9v",
@@ -14338,7 +15607,8 @@
       "partialText": "Hi! Everything good? I'm ready to help with prompts, code, writing, analysis, or just a real chat — just say the word.",
       "error": "",
       "createdAt": 1795804258238,
-      "updatedAt": 1795804262084
+      "updatedAt": 1795868002809,
+      "deletedAt": 1795868002809
     },
     {
       "id": "gen-1795804266581-995wto",
@@ -14351,7 +15621,8 @@
       "partialText": "Hey! That looks like random keystrokes — no worries at all. I'm here whenever you have a real request: prompts, code, writing, analysis, or just a casual chat. What's on your mind?",
       "error": "",
       "createdAt": 1795804266713,
-      "updatedAt": 1795804272525
+      "updatedAt": 1795868002867,
+      "deletedAt": 1795868002867
     },
     {
       "id": "gen-1795804285009-5yb2g5",
@@ -14364,7 +15635,8 @@
       "partialText": "```html title=\"index.html\"\n<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n  <meta charset=\"UTF-8\" />\n  <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n  <title>Zyro — Minimal HTML Starter</title>\n  <style>\n    :root {\n      --bg: #0f172a;\n      --panel: #1e293b;\n      --accent: #38bdf8;\n      --text: #f8fafc;\n      --muted: #94a3b8;\n      --border: #334155;\n    }\n\n    * {\n      box-sizing: border-box;\n      margin: 0;\n      padding: 0;\n    }\n\n    body {\n      font-family: system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif;\n      background: var(--bg);\n      color: var(--text);\n      line-height: 1.6;\n    }\n\n    header {\n      position: sticky;\n      top: 0;\n      z-index: 50;\n      background: var(--panel);\n      border-bottom: 1px solid var(--border);\n      padding: 1rem;\n    }\n\n    .container {\n      max-width: 1200px;\n      margin: 0 auto;\n      padding: 0 1rem;\n    }\n\n    nav {\n      display: flex;\n      justify-content: space-between;\n      align-items: center;\n    }\n\n    .logo {\n      font-weight: 800;\n      font-size: 1.25rem;\n      letter-spacing: -0.5px;\n      color: var(--accent);\n      text-decoration: none;\n    }\n\n    .nav-links {\n      display: none;\n      gap: 1.5rem;\n      list-style: none;\n    }\n\n    .nav-links a {\n      color: var(--text);\n      text-decoration: none;\n      opacity: 0.8;\n      transition: opacity 0.2s ease;\n    }\n\n    .nav-links a:hover {\n      opacity: 1;\n      color: var(--accent);\n    }\n\n    .mobile-menu-btn {\n      background: none;\n      border: 1px solid var(--border);\n      color: var(--text);\n      padding: 0.4rem 0.8rem;\n      border-radius: 6px;\n      cursor: pointer;\n      font-size: 0.9rem;\n    }\n\n    .mobile-menu-btn:hover {\n      border-color: var(--accent);\n    }\n\n    @media (min-width: 768px) {\n      .nav-links {\n        display: flex;\n      }\n      .mobile-menu-btn {\n        display: none;\n      }\n    }\n\n    .hero {\n      max-width: 800px;\n      margin: 0 auto;\n      padding: 6rem 1rem 4rem;\n      text-align: center;\n    }\n\n    .hero h1 {\n      font-size: clamp(2rem, 6vw, 3.5rem);\n      margin-bottom: 1rem;\n      line-height: 1.1;\n    }\n\n    .hero p {\n      font-size: clamp(1rem, 2vw, 1.25rem);\n      color: var(--muted);\n      margin-bottom: 2rem;\n    }\n\n    .btn {\n      display: inline-block;\n      padding: 0.75rem 1.5rem;\n      background: var(--accent);\n      color: #000;\n      text-decoration: none;\n      border-radius: 6px;\n      font-weight: 600;\n      transition: transform 0.2s ease, opacity 0.2s ease;\n    }\n\n    .btn:hover {\n      transform: translateY(-2px);\n      opacity: 0.9;\n    }\n\n    .grid {\n      display: grid;\n      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));\n      gap: 2rem;\n      padding: 4rem 1rem;\n      max-width: 1200px;\n      margin: 0 auto;\n    }\n\n    .card {\n      background: var(--panel);\n      border: 1px solid var(--border);\n      padding: 2rem;\n      border-radius: 12px;\n    }\n\n    .card h3 {\n      color: var(--accent);\n      margin-bottom: 0.75rem;\n    }\n\n    .card p {\n      color: var(--muted);\n      font-size: 0.95rem;\n    }\n\n    footer {\n      border-top: 1px solid var(--border);\n      padding: 3rem 1rem 4rem;\n      text-align: center;\n      color: var(--muted);\n      font-size: 0.9rem;\n      max-width: 1200px;\n      margin: 0 auto;\n    }\n  </style>\n</head>\n<body>\n  <header>\n    <div class=\"container\">\n      <nav>\n        <a href=\"#\" class=\"logo\">Zyro</a>\n        <ul class=\"nav-links\" id=\"navLinks\">\n          <li><a href=\"#features\">Features</a></li>\n          <li><a href=\"#about\">About</a></li>\n          <li><a href=\"#contact\">Contact</a></li>\n        </ul>\n        <button class=\"mobile-menu-btn\" id=\"menuBtn\">Menu</button>\n      </nav>\n    </div>\n  </header>\n\n  <section class=\"hero\">\n    <h1>Build faster with clean structure.</h1>\n    <p>A responsive, semantic HTML5 starter with embedded CSS. Copy, paste, and extend.</p>\n    <a href=\"#features\" class=\"btn\">Get Started</a>\n  </section>\n\n  <section class=\"grid\" id=\"features\">\n    <article class=\"card\">\n      <h3>Semantic HTML</h3>\n      <p>Header, nav, main, section, and footer tags for better accessibility and SEO.</p>\n    </article>\n    <article class=\"card\">\n      <h3>Responsive Grid</h3>\n      <p>CSS Grid with auto-fit columns that adapt to mobile, tablet, and desktop screens.</p>\n    </article>\n    <article class=\"card\">\n      <h3>Zero Dependencies</h3>\n      <p>Single-file HTML with embedded styles—no frameworks, no build step, no bundler required.</p>\n    </article>\n  </section>\n\n  <footer id=\"contact\">\n    <p>&copy; 2024 Zyro Workspace. Standalone HTML starter.</p>\n  </footer>\n\n  <script>\n    const btn = document.getElementById('menuBtn');\n    const links = document.getElementById('navLinks');\n\n    btn.addEventListener('click', () => {\n      const isOpen = links.style.display === 'flex';\n      links.style.display = isOpen ? 'none' : 'flex';\n      links.style.flexDirection = 'column';\n      links.style.position = 'absolute';\n      links.style.top = '100%';\n      links.style.left = '0';\n      links.style.right = '0';\n      links.style.background = 'var(--panel)';\n      links.style.padding = '1rem';\n      links.style.border = '1px solid var(--border)';\n      links.style.borderTop = 'none';\n      links.style.borderRadius = '0 0 12px 12px';\n    });\n  </script>\n</body>\n</html>\n```\n\nThis is a standalone, responsive HTML5 starter page with embedded CSS and a tiny vanilla-JS mobile menu. Save it as `index.html` and open it in any browser—no build step required.\n\nWant me to tailor it for a specific use case (landing page, dashboard, portfolio, contact form, etc.) or add TypeScript/React/Vue structure?",
       "error": "",
       "createdAt": 1795804285123,
-      "updatedAt": 1795804307517
+      "updatedAt": 1795868002962,
+      "deletedAt": 1795868002962
     },
     {
       "id": "gen-1795804730893-rd8g0l",
@@ -14377,7 +15649,8 @@
       "partialText": "Hello. How can I assist you today?",
       "error": "",
       "createdAt": 1795804731161,
-      "updatedAt": 1795804736758
+      "updatedAt": 1795868005981,
+      "deletedAt": 1795868005981
     },
     {
       "id": "gen-1795804995498-m7df5s",
@@ -14390,7 +15663,186 @@
       "partialText": "Hi — I'm here. What would you like to work on? I can help with research, writing and documents, code and debugging, data analysis, or planning. Share a task or a file and I'll get started.",
       "error": "",
       "createdAt": 1795804995654,
-      "updatedAt": 1795805001482
+      "updatedAt": 1795868006092,
+      "deletedAt": 1795868006092
+    },
+    {
+      "id": "gen-1795852072142-u5rkx1",
+      "conversationId": "conv-1795804706689-kkus4",
+      "userMessageId": "msg-usr-1795852067308",
+      "assistantMessageId": "msg-bot-1795852072142",
+      "status": "completed",
+      "prompt": "hi",
+      "mode": "auto",
+      "partialText": "Hello. How can I assist you today?",
+      "error": "",
+      "createdAt": 1795852072265,
+      "updatedAt": 1795868006322,
+      "deletedAt": 1795868006321
+    },
+    {
+      "id": "gen-1795852087571-t9qzmo",
+      "conversationId": "conv-1795852087571-qdigo",
+      "userMessageId": "msg-usr-1795852087571",
+      "assistantMessageId": "msg-bot-1795852087571",
+      "status": "completed",
+      "prompt": "hi",
+      "mode": "auto",
+      "partialText": "Hello. I'm ZyroChat, your professional AI workspace assistant.\n\nI can help you with:\n\n- **Chat and research**: Synthesizing information and answering complex queries.\n- **Writing and document creation**: Drafting, editing, and structuring content.\n- **Coding and software architecture**: Writing, debugging, and reviewing code across languages.\n- **File and data analysis**: Extracting insights from attached documents and datasets.\n- **Brainstorming and productivity**: Project planning, workflow optimization, and ideation.\n\nHow can I help you today? If you have files to analyze or code to review, feel free to attach them.",
+      "error": "",
+      "createdAt": 1795852087896,
+      "updatedAt": 1795868011689,
+      "deletedAt": 1795868011689
+    },
+    {
+      "id": "gen-1795852100842-r2f2sd",
+      "conversationId": "conv-1795852087571-qdigo",
+      "userMessageId": "msg-usr-1795852100842",
+      "assistantMessageId": "msg-bot-1795852100842",
+      "status": "completed",
+      "prompt": "how are you",
+      "mode": "auto",
+      "partialText": "I'm doing well—ready and set to assist. \n\nWhat would you like to tackle today? Whether it's research, writing, coding, or brainstorming, just let me know.",
+      "error": "",
+      "createdAt": 1795852101107,
+      "updatedAt": 1795868011875,
+      "deletedAt": 1795868011875
+    },
+    {
+      "id": "gen-1795852217602-rheeg3",
+      "conversationId": "conv-1795852087571-qdigo",
+      "userMessageId": "msg-usr-1795852217602",
+      "assistantMessageId": "msg-bot-1795852217602",
+      "status": "completed",
+      "prompt": "hi",
+      "mode": "auto",
+      "partialText": "Hi there! How can I help you today?",
+      "error": "",
+      "createdAt": 1795852217700,
+      "updatedAt": 1795868012146,
+      "deletedAt": 1795868012146
+    },
+    {
+      "id": "gen-1795852232228-gcadoo",
+      "conversationId": "conv-1795852087571-qdigo",
+      "userMessageId": "msg-usr-1795852232228",
+      "assistantMessageId": "msg-bot-1795852232228",
+      "status": "completed",
+      "prompt": "hi",
+      "mode": "auto",
+      "partialText": "Hello! How can I assist you today?",
+      "error": "",
+      "createdAt": 1795852232365,
+      "updatedAt": 1795868012298,
+      "deletedAt": 1795868012298
+    },
+    {
+      "id": "gen-1795860755191-3h09kx",
+      "conversationId": "conv-1795852087571-qdigo",
+      "userMessageId": "msg-usr-1795860755191",
+      "assistantMessageId": "msg-bot-1795860755191",
+      "status": "completed",
+      "prompt": "hello zyro",
+      "mode": "auto",
+      "partialText": "Hello! I'm here and ready to help.\n\nWhat can I assist you with? Some things I can do:\n\n- **Research & answers** on any topic\n- **Writing** — documents, emails, reports\n- **Coding** — write, debug, or review code\n- **Data & file analysis** — attach a file and I'll dig in\n- **Planning & brainstorming** — projects, workflows, ideas\n\nJust describe what you need.",
+      "error": "",
+      "createdAt": 1795860755560,
+      "updatedAt": 1795868012522,
+      "deletedAt": 1795868012522
+    },
+    {
+      "id": "gen-1795863000169-kv6fld",
+      "conversationId": "conv-1795852087571-qdigo",
+      "userMessageId": "msg-usr-1795863000169",
+      "assistantMessageId": "msg-bot-1795863000169",
+      "status": "completed",
+      "prompt": "hi",
+      "mode": "auto",
+      "partialText": "Hello! What can I help you with?",
+      "error": "",
+      "createdAt": 1795863000376,
+      "updatedAt": 1795868013123,
+      "deletedAt": 1795868013123
+    },
+    {
+      "id": "gen-1795867077620-7zd0or",
+      "conversationId": "conv-1795852087571-qdigo",
+      "userMessageId": "msg-usr-1795867077620",
+      "assistantMessageId": "msg-bot-1795867077620",
+      "status": "completed",
+      "prompt": "hi",
+      "mode": "auto",
+      "partialText": "Hello! Great to hear from you. 😊\n\nWhat can I help you with today? Whether it's research, writing, coding, file analysis, or brainstorming — just let me know!",
+      "error": "",
+      "createdAt": 1795867077758,
+      "updatedAt": 1795868013222,
+      "deletedAt": 1795868013222
+    },
+    {
+      "id": "gen-1795867892463-szvx4n",
+      "conversationId": "conv-1795852087571-qdigo",
+      "userMessageId": "msg-usr-1795867892463",
+      "assistantMessageId": "msg-bot-1795867892463",
+      "status": "completed",
+      "prompt": "hi",
+      "mode": "auto",
+      "partialText": "Hello again! 👋\n\nI'm here whenever you're ready. If you're not sure where to start, here are a few things I can do right now:\n\n- **Answer a question** on any topic\n- **Write or edit** an email, report, or document\n- **Review or debug code** — just paste it in\n- **Analyze a file** — attach it and I'll extract the insights\n- **Brainstorm ideas** for a project or problem\n\nWhat's on your mind?",
+      "error": "",
+      "createdAt": 1795867892829,
+      "updatedAt": 1795868013374,
+      "deletedAt": 1795868013374
+    },
+    {
+      "id": "gen-1795869561559-cywiyz",
+      "conversationId": "conv-img-1795197414225",
+      "userMessageId": "msg-usr-1795869561559",
+      "assistantMessageId": "msg-bot-1795869561559",
+      "status": "completed",
+      "prompt": "hi",
+      "mode": "auto",
+      "partialText": "Hello! How can I assist you today? Whether you're looking to generate that futuristic observatory concept, brainstorm related ideas, or need help with a project—just let me know.",
+      "error": "",
+      "createdAt": 1795869565045,
+      "updatedAt": 1795869570304
+    },
+    {
+      "id": "gen-1795869576863-e604lm",
+      "conversationId": "conv-img-1795197414225",
+      "userMessageId": "msg-usr-1795869576863",
+      "assistantMessageId": "msg-bot-1795869576863",
+      "status": "completed",
+      "prompt": "hi",
+      "mode": "auto",
+      "partialText": "Hi there! Is there something specific you'd like to work on? I can help with:\n\n- **Creative writing** – fleshing out that observatory scene into a story or prompt\n- **Technical specs** – designing the architecture, optics, or environmental systems\n- **Code/Visualization** – a Three.js/WebGL scene, a Python script for star-field generation, etc.\n- **Research** – real-world observatory precedents, high-altitude construction, or twilight sky physics\n\nJust let me know the direction you want to take.",
+      "error": "",
+      "createdAt": 1795869577598,
+      "updatedAt": 1795869582275
+    },
+    {
+      "id": "gen-1795873782328-54m3ct",
+      "conversationId": "conv-img-1795197414225",
+      "userMessageId": "msg-usr-1795873782328",
+      "assistantMessageId": "msg-bot-1795873782328",
+      "status": "completed",
+      "prompt": "hi",
+      "mode": "auto",
+      "partialText": "Hello! I'm ZyroChat—your professional AI workspace assistant. \n\nI noticed your first message: *\"A serene futuristic mountain observatory under a starry twilight sky, ultra-detailed.\"* Are you looking to:\n\n- Generate an image prompt or description for that scene?\n- Brainstorm architectural or optical details?\n- Code a Three.js/WebGL visualization?\n- Something else entirely?\n\nLet me know how I can help, and I'll get right to it.",
+      "error": "",
+      "createdAt": 1795873782719,
+      "updatedAt": 1795873786349
+    },
+    {
+      "id": "gen-1795874711231-cou7me",
+      "conversationId": "conv-img-1795197414225",
+      "userMessageId": "msg-usr-1795874711231",
+      "assistantMessageId": "msg-bot-1795874711231",
+      "status": "completed",
+      "prompt": "hi",
+      "mode": "auto",
+      "partialText": "Hello! 👋 I'm **ZyroChat**, your professional AI workspace assistant.\n\nEarlier you described: *“A serene futuristic mountain observatory under a starry twilight sky, ultra-detailed.”*\n\nHow would you like to develop this idea? Here are some options:\n\n| Option | What I can do |\n|--------|---------------|\n| **Scene writing** | Craft a rich prose vignette describing the mountain, the observatory, and the twilight sky. |\n| **Architectural sketch** | Outline structural elements, materials, glass panels, solar arrays, etc. |\n| **Technical specs** | Detail optics, sensor placement, thermal control, lighting at dusk. |\n| **Code / Visualization** | Generate Three.js/WebGL scene, Python star-field data, or a render pipeline. |\n| **Research & inspiration** | Compare with existing high-altitude observatories (e.g., Mauna Kea, Atacama) and atmospheric physics. |\n\nJust tell me which path—or any other angle—and I’ll deliver a polished, ready-to-use artifact.",
+      "error": "",
+      "createdAt": 1795874711507,
+      "updatedAt": 1795874713893
     }
   ],
   "image_generations": [
@@ -18546,6 +19998,784 @@
       "createdAt": 1795804707143,
       "completedAt": 1795804713365,
       "updatedAt": 1795804713365
+    },
+    {
+      "id": "img-1795852297180-na5ih5",
+      "userId": "usr-admin",
+      "workspaceId": "ws-default",
+      "conversationId": null,
+      "messageId": null,
+      "generationId": "studio-1795852297174-aas01",
+      "provider": "pollinations",
+      "model": "flux",
+      "prompt": "Photorealistic mountain landscape during golden hour sunset, dramatic clouds, warm sunlight reflections on snow peaks, 85mm lens, f/1.4 aperture, detailed rocky textures, 8k resolution, raw photography, hyper-detailed 35mm photograph, 85mm lens, f/1.4 aperture, natural lighting, sharp focus, 8k resolution, raw photo quality",
+      "negativePrompt": null,
+      "revisedPrompt": "Photorealistic mountain landscape during golden hour sunset, dramatic clouds, warm sunlight reflections on snow peaks, 85mm lens, f/1.4 aperture, detailed rocky textures, 8k resolution, raw photography, hyper-detailed 35mm photograph, 85mm lens, f/1.4 aperture, natural lighting, sharp focus, 8k resolution, raw photo quality",
+      "aspectRatio": "16:9",
+      "quality": "standard",
+      "style": "photorealistic",
+      "seed": 655287,
+      "cfgScale": null,
+      "steps": null,
+      "status": "completed",
+      "outputCount": 1,
+      "format": "jpeg",
+      "imageUrl": "/api/images/files/img-1795852297180-na5ih5.jpg",
+      "localPath": "C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\data\\generated_images\\img-1795852297180-na5ih5.jpg",
+      "mimeType": "image/jpeg",
+      "width": 1280,
+      "height": 720,
+      "fileSize": 49378,
+      "parentImageId": null,
+      "isVariation": false,
+      "images": [
+        {
+          "id": "img-1795852297180-na5ih5",
+          "imageUrl": "/api/images/files/img-1795852297180-na5ih5.jpg",
+          "localPath": "C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\data\\generated_images\\img-1795852297180-na5ih5.jpg",
+          "mimeType": "image/jpeg",
+          "width": 1280,
+          "height": 720,
+          "fileSize": 49378,
+          "seed": 655287
+        }
+      ],
+      "error": null,
+      "createdAt": 1795852297180,
+      "completedAt": 1795852301324,
+      "updatedAt": 1795852301324
+    },
+    {
+      "id": "img-1795869112724-q422ma",
+      "userId": "usr-admin",
+      "workspaceId": "ws-default",
+      "conversationId": "conv-img-1795197414225",
+      "messageId": "msg-bot-1795869112546",
+      "generationId": "gen-img-1795869112546-ujvxwj",
+      "provider": "pollinations",
+      "model": "flux",
+      "prompt": "A serene futuristic mountain observatory under a starry twilight sky, ultra-detailed",
+      "negativePrompt": null,
+      "revisedPrompt": "A serene futuristic mountain observatory under a starry twilight sky, ultra-detailed",
+      "aspectRatio": "1:1",
+      "quality": "standard",
+      "style": "vivid",
+      "seed": 412027,
+      "cfgScale": null,
+      "steps": null,
+      "status": "completed",
+      "outputCount": 1,
+      "format": "jpeg",
+      "imageUrl": "/api/images/files/img-1795869112724-q422ma.jpg",
+      "localPath": "C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\data\\generated_images\\img-1795869112724-q422ma.jpg",
+      "mimeType": "image/jpeg",
+      "width": 1024,
+      "height": 1024,
+      "fileSize": 80870,
+      "parentImageId": null,
+      "isVariation": false,
+      "images": [
+        {
+          "id": "img-1795869112724-q422ma",
+          "imageUrl": "/api/images/files/img-1795869112724-q422ma.jpg",
+          "localPath": "C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\data\\generated_images\\img-1795869112724-q422ma.jpg",
+          "mimeType": "image/jpeg",
+          "width": 1024,
+          "height": 1024,
+          "fileSize": 80870,
+          "seed": 412027
+        }
+      ],
+      "error": null,
+      "createdAt": 1795869112724,
+      "completedAt": 1795869120493,
+      "updatedAt": 1795869120493
+    },
+    {
+      "id": "img-1795869591888-6oku9p",
+      "userId": "usr-admin",
+      "workspaceId": "ws-default",
+      "conversationId": "conv-img-1795197414225",
+      "messageId": "msg-bot-1795869591672",
+      "generationId": "gen-img-1795869591672-g21ih4",
+      "provider": "pollinations",
+      "model": "flux",
+      "prompt": "hi",
+      "negativePrompt": null,
+      "revisedPrompt": "hi",
+      "aspectRatio": "1:1",
+      "quality": "standard",
+      "style": "vivid",
+      "seed": 91626,
+      "cfgScale": null,
+      "steps": null,
+      "status": "completed",
+      "outputCount": 1,
+      "format": "jpeg",
+      "imageUrl": "/api/images/files/img-1795869591888-6oku9p.jpg",
+      "localPath": "C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\data\\generated_images\\img-1795869591888-6oku9p.jpg",
+      "mimeType": "image/jpeg",
+      "width": 1024,
+      "height": 1024,
+      "fileSize": 35548,
+      "parentImageId": null,
+      "isVariation": false,
+      "images": [
+        {
+          "id": "img-1795869591888-6oku9p",
+          "imageUrl": "/api/images/files/img-1795869591888-6oku9p.jpg",
+          "localPath": "C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\data\\generated_images\\img-1795869591888-6oku9p.jpg",
+          "mimeType": "image/jpeg",
+          "width": 1024,
+          "height": 1024,
+          "fileSize": 35548,
+          "seed": 91626
+        }
+      ],
+      "error": null,
+      "createdAt": 1795869591888,
+      "completedAt": 1795869596834,
+      "updatedAt": 1795869596835
+    },
+    {
+      "id": "img-1795874787547-86y7zf",
+      "userId": "usr-admin",
+      "workspaceId": "ws-default",
+      "conversationId": "conv-img-1795197414225",
+      "messageId": "msg-bot-1795874787322",
+      "generationId": "gen-img-1795874787322-r0kouq",
+      "provider": "pollinations",
+      "model": "flux",
+      "prompt": "hi",
+      "negativePrompt": null,
+      "revisedPrompt": "hi",
+      "aspectRatio": "1:1",
+      "quality": "standard",
+      "style": "vivid",
+      "seed": 976027,
+      "cfgScale": null,
+      "steps": null,
+      "status": "completed",
+      "outputCount": 1,
+      "format": "jpeg",
+      "imageUrl": "/api/images/files/img-1795874787547-86y7zf.jpg",
+      "localPath": "C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\data\\generated_images\\img-1795874787547-86y7zf.jpg",
+      "mimeType": "image/jpeg",
+      "width": 1024,
+      "height": 1024,
+      "fileSize": 50396,
+      "parentImageId": null,
+      "isVariation": false,
+      "images": [
+        {
+          "id": "img-1795874787547-86y7zf",
+          "imageUrl": "/api/images/files/img-1795874787547-86y7zf.jpg",
+          "localPath": "C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\data\\generated_images\\img-1795874787547-86y7zf.jpg",
+          "mimeType": "image/jpeg",
+          "width": 1024,
+          "height": 1024,
+          "fileSize": 50396,
+          "seed": 976027
+        }
+      ],
+      "error": null,
+      "createdAt": 1795874787547,
+      "completedAt": 1795874794802,
+      "updatedAt": 1795874794802
+    },
+    {
+      "id": "img-1795874830838-ast917",
+      "userId": "usr-admin",
+      "workspaceId": "ws-default",
+      "conversationId": "conv-img-1795197414225",
+      "messageId": "msg-bot-1795874830687",
+      "generationId": "gen-img-1795874830687-73c2lu",
+      "provider": "pollinations",
+      "model": "flux",
+      "prompt": "hwello",
+      "negativePrompt": null,
+      "revisedPrompt": "hwello",
+      "aspectRatio": "1:1",
+      "quality": "standard",
+      "style": "vivid",
+      "seed": 835288,
+      "cfgScale": null,
+      "steps": null,
+      "status": "completed",
+      "outputCount": 1,
+      "format": "jpeg",
+      "imageUrl": "/api/images/files/img-1795874830838-ast917.jpg",
+      "localPath": "C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\data\\generated_images\\img-1795874830838-ast917.jpg",
+      "mimeType": "image/jpeg",
+      "width": 1024,
+      "height": 1024,
+      "fileSize": 36028,
+      "parentImageId": null,
+      "isVariation": false,
+      "images": [
+        {
+          "id": "img-1795874830838-ast917",
+          "imageUrl": "/api/images/files/img-1795874830838-ast917.jpg",
+          "localPath": "C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\data\\generated_images\\img-1795874830838-ast917.jpg",
+          "mimeType": "image/jpeg",
+          "width": 1024,
+          "height": 1024,
+          "fileSize": 36028,
+          "seed": 835288
+        }
+      ],
+      "error": null,
+      "createdAt": 1795874830838,
+      "completedAt": 1795874832693,
+      "updatedAt": 1795874832693
+    },
+    {
+      "id": "img-1795874846627-i1tyvr",
+      "userId": "usr-admin",
+      "workspaceId": "ws-default",
+      "conversationId": "conv-img-1795197414225",
+      "messageId": "msg-bot-1795874846413",
+      "generationId": "gen-img-1795874846413-tblnb3",
+      "provider": "pollinations",
+      "model": "flux",
+      "prompt": "helloscs",
+      "negativePrompt": null,
+      "revisedPrompt": "helloscs",
+      "aspectRatio": "1:1",
+      "quality": "standard",
+      "style": "vivid",
+      "seed": 454710,
+      "cfgScale": null,
+      "steps": null,
+      "status": "completed",
+      "outputCount": 1,
+      "format": "jpeg",
+      "imageUrl": "/api/images/files/img-1795874846627-i1tyvr.jpg",
+      "localPath": "C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\data\\generated_images\\img-1795874846627-i1tyvr.jpg",
+      "mimeType": "image/jpeg",
+      "width": 1024,
+      "height": 1024,
+      "fileSize": 66523,
+      "parentImageId": null,
+      "isVariation": false,
+      "images": [
+        {
+          "id": "img-1795874846627-i1tyvr",
+          "imageUrl": "/api/images/files/img-1795874846627-i1tyvr.jpg",
+          "localPath": "C:\\Users\\udayv\\OneDrive\\Desktop\\first_react\\zyrochat\\backend\\data\\generated_images\\img-1795874846627-i1tyvr.jpg",
+          "mimeType": "image/jpeg",
+          "width": 1024,
+          "height": 1024,
+          "fileSize": 66523,
+          "seed": 454710
+        }
+      ],
+      "error": null,
+      "createdAt": 1795874846627,
+      "completedAt": 1795874855618,
+      "updatedAt": 1795874855618
+    }
+  ],
+  "user_sessions": [],
+  "email_verification_tokens": [
+    {
+      "id": "evt-1795865579831-gp9mb",
+      "userId": "usr-1795865579808-3qj9u",
+      "tokenHash": "fcf92f018b54918c6629c67f0aa95fa423b7d58e8b57aae0cd70298aaae034c5",
+      "expiresAt": 1795951979829,
+      "usedAt": null,
+      "createdAt": 1795865579831,
+      "updatedAt": 1795865579831
+    },
+    {
+      "id": "evt-1795865604459-9aydr",
+      "userId": "usr-1795865604443-v7xe3",
+      "tokenHash": "47e29cc8287b906486f89b487a891ee00c1aaabe55ff3f77c60b5e1fc8f16144",
+      "expiresAt": 1795952004459,
+      "usedAt": 1795866981377,
+      "createdAt": 1795865604459,
+      "updatedAt": 1795866981377
+    },
+    {
+      "id": "evt-1795865705386-b4vxo",
+      "userId": "usr-1795865604443-v7xe3",
+      "tokenHash": "3f73a359a325ab5fcc572cf17793084652caecb7f5f128c02ac40570b82db95b",
+      "expiresAt": 1795952105378,
+      "usedAt": 1795866981377,
+      "createdAt": 1795865705386,
+      "updatedAt": 1795866981408
+    },
+    {
+      "id": "evt-1795865793205-zjqcp",
+      "userId": "usr-1795865604443-v7xe3",
+      "tokenHash": "1a8afaa43d3c0cea0a372f24335b283d051667af224d6c24e23c660c7e6f3dce",
+      "expiresAt": 1795952193029,
+      "usedAt": 1795866981377,
+      "createdAt": 1795865793205,
+      "updatedAt": 1795866981587
+    },
+    {
+      "id": "evt-1795865913421-59014",
+      "userId": "usr-1795865604443-v7xe3",
+      "tokenHash": "38074155d6f1c7e65281907396a083e6b7f577792616adfb798ccb4e12ed7b30",
+      "expiresAt": 1795952313420,
+      "usedAt": 1795866981377,
+      "createdAt": 1795865913421,
+      "updatedAt": 1795866981899
+    },
+    {
+      "id": "evt-1795866981377-8tkl9",
+      "userId": "usr-1795865604443-v7xe3",
+      "tokenHash": "0b8a572e0995bf4e6c66c369e5cfc6160f872a0f9a65064dd20034b57974c65a",
+      "otpHash": "232b520914a14b1cdff7699ba1ba516d056c3767320029e230c8f6419edec401",
+      "attempts": 0,
+      "maxAttempts": 5,
+      "expiresAt": 1795867881325,
+      "usedAt": null,
+      "createdAt": 1795866981377,
+      "updatedAt": 1795866982078
+    },
+    {
+      "id": "evt-1795870039158-75v6k",
+      "userId": "usr-1795870039137-a5ajv",
+      "tokenHash": "2cff382cc867a4592f8fbaffd0cf3cf18a86f7bc7f25f7c5b2b156e4efc208d5",
+      "otpHash": "89935bb31f3406f268576a6ef29701fe04c5777dc59c592f4d3c0f1aa154c1f9",
+      "attempts": 0,
+      "maxAttempts": 5,
+      "expiresAt": 1795870939157,
+      "usedAt": null,
+      "createdAt": 1795870039158,
+      "updatedAt": 1795870039158
+    },
+    {
+      "id": "evt-1795870126035-bfrm0",
+      "userId": "usr-1795870126005-v5cx3",
+      "tokenHash": "5d03978b18b43a53990f50655f2667c90b03b1f4eab362e3be6b2f3f79fbd4c6",
+      "otpHash": "e1e89e173dfa938426c3ac5aedd96c79a8b015ce7a56c3bde235f1cc0ec980cf",
+      "attempts": 0,
+      "maxAttempts": 5,
+      "expiresAt": 1795871026035,
+      "usedAt": 1795870183457,
+      "createdAt": 1795870126035,
+      "updatedAt": 1795870183461
+    },
+    {
+      "id": "evt-1795870183457-mepfy",
+      "userId": "usr-1795870126005-v5cx3",
+      "tokenHash": "b03835703aa28995742413306781b7428a81e054463355aa4a1b04ad3ad6acdb",
+      "otpHash": "b3b4f93aaf00a7af3491e5477b50ab26d329b4eefb4a6d85d0592dd8547034f4",
+      "attempts": 0,
+      "maxAttempts": 5,
+      "expiresAt": 1795871083451,
+      "usedAt": null,
+      "createdAt": 1795870183457,
+      "updatedAt": 1795870183528
+    }
+  ],
+  "password_reset_tokens": [],
+  "user_two_factor_auth": [],
+  "user_recovery_codes": [],
+  "login_history": [
+    {
+      "id": "lh-1795865225053-jdu1c",
+      "userId": null,
+      "emailAttempted": "shiva@gmail.com",
+      "ipAddress": "::1",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+      "status": "failed",
+      "failureReason": "invalid_credentials",
+      "createdAt": 1795865225053,
+      "updatedAt": 1795865225053
+    },
+    {
+      "id": "lh-1795865787556-86loh",
+      "userId": "usr-1795865604443-v7xe3",
+      "emailAttempted": "udayveerdiwaker2@gmail.com",
+      "ipAddress": "::1",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+      "status": "blocked",
+      "failureReason": "email_not_verified",
+      "createdAt": 1795865787556,
+      "updatedAt": 1795865787557
+    },
+    {
+      "id": "lh-1795865911077-2v5ly",
+      "userId": "usr-1795865604443-v7xe3",
+      "emailAttempted": "udayveerdiwaker2@gmail.com",
+      "ipAddress": "::1",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+      "status": "blocked",
+      "failureReason": "email_not_verified",
+      "createdAt": 1795865911077,
+      "updatedAt": 1795865911077
+    },
+    {
+      "id": "lh-1795866101705-ycmuq",
+      "userId": "usr-1795865604443-v7xe3",
+      "emailAttempted": "udayveerdiwaker2@gmail.com",
+      "ipAddress": "::1",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+      "status": "blocked",
+      "failureReason": "email_not_verified",
+      "createdAt": 1795866101705,
+      "updatedAt": 1795866101705
+    },
+    {
+      "id": "lh-1795866979129-9uh12",
+      "userId": "usr-1795865604443-v7xe3",
+      "emailAttempted": "udayveerdiwaker2@gmail.com",
+      "ipAddress": "::1",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+      "status": "blocked",
+      "failureReason": "email_not_verified",
+      "createdAt": 1795866979129,
+      "updatedAt": 1795866979129
+    },
+    {
+      "id": "lh-1795867937132-y5wy4",
+      "userId": "usr-1795865579808-3qj9u",
+      "emailAttempted": "shiva@gmail.com",
+      "ipAddress": "::1",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+      "status": "failed",
+      "failureReason": "invalid_credentials",
+      "createdAt": 1795867937132,
+      "updatedAt": 1795867937132
+    },
+    {
+      "id": "lh-1795869998466-72g1m",
+      "userId": "usr-1795865604443-v7xe3",
+      "emailAttempted": "udayveerdiwaker2@gmail.com",
+      "ipAddress": "::1",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+      "status": "blocked",
+      "failureReason": "account_suspended",
+      "createdAt": 1795869998466,
+      "updatedAt": 1795869998466
+    },
+    {
+      "id": "lh-1795870007917-d2wrb",
+      "userId": null,
+      "emailAttempted": "udayveerdiwaker@gmail.com",
+      "ipAddress": "::1",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+      "status": "failed",
+      "failureReason": "invalid_credentials",
+      "createdAt": 1795870007917,
+      "updatedAt": 1795870007917
+    },
+    {
+      "id": "lh-1795870201661-k2hqv",
+      "userId": "usr-1795870126005-v5cx3",
+      "emailAttempted": "websiteoffice03@gmail.com",
+      "ipAddress": "::1",
+      "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/156.0.0.0 Safari/537.36",
+      "status": "blocked",
+      "failureReason": "email_not_verified",
+      "createdAt": 1795870201661,
+      "updatedAt": 1795870201662
+    }
+  ],
+  "security_audit_logs": [
+    {
+      "id": "sal-1795865294664-d81l7",
+      "actorUserId": "usr-admin",
+      "targetUserId": "usr-member-1",
+      "action": "admin_revoked_user_sessions",
+      "resourceType": "user",
+      "resourceId": "usr-member-1",
+      "ipAddress": "::1",
+      "metadata": null,
+      "createdAt": 1795865294664,
+      "updatedAt": 1795865294664
+    },
+    {
+      "id": "sal-1795865296828-3mxos",
+      "actorUserId": "usr-admin",
+      "targetUserId": "usr-member-1",
+      "action": "admin_revoked_user_sessions",
+      "resourceType": "user",
+      "resourceId": "usr-member-1",
+      "ipAddress": "::1",
+      "metadata": null,
+      "createdAt": 1795865296828,
+      "updatedAt": 1795865296828
+    },
+    {
+      "id": "sal-1795865297723-islkr",
+      "actorUserId": "usr-admin",
+      "targetUserId": "usr-member-1",
+      "action": "admin_revoked_user_sessions",
+      "resourceType": "user",
+      "resourceId": "usr-member-1",
+      "ipAddress": "::1",
+      "metadata": null,
+      "createdAt": 1795865297723,
+      "updatedAt": 1795865297723
+    },
+    {
+      "id": "sal-1795865300160-njtl3",
+      "actorUserId": "usr-admin",
+      "targetUserId": "usr-member-1",
+      "action": "admin_revoked_user_sessions",
+      "resourceType": "user",
+      "resourceId": "usr-member-1",
+      "ipAddress": "::1",
+      "metadata": null,
+      "createdAt": 1795865300160,
+      "updatedAt": 1795865300161
+    },
+    {
+      "id": "sal-1795865314086-qn430",
+      "actorUserId": "usr-admin",
+      "targetUserId": "usr-admin",
+      "action": "admin_revoked_user_sessions",
+      "resourceType": "user",
+      "resourceId": "usr-admin",
+      "ipAddress": "::1",
+      "metadata": null,
+      "createdAt": 1795865314086,
+      "updatedAt": 1795865314087
+    },
+    {
+      "id": "sal-1795865579857-tjcfd",
+      "actorUserId": "usr-1795865579808-3qj9u",
+      "targetUserId": "usr-1795865579808-3qj9u",
+      "action": "user_registered",
+      "resourceType": "user",
+      "resourceId": "usr-1795865579808-3qj9u",
+      "ipAddress": "::1",
+      "metadata": null,
+      "createdAt": 1795865579857,
+      "updatedAt": 1795865579857
+    },
+    {
+      "id": "sal-1795865604479-xwzj9",
+      "actorUserId": "usr-1795865604443-v7xe3",
+      "targetUserId": "usr-1795865604443-v7xe3",
+      "action": "user_registered",
+      "resourceType": "user",
+      "resourceId": "usr-1795865604443-v7xe3",
+      "ipAddress": "::1",
+      "metadata": null,
+      "createdAt": 1795865604479,
+      "updatedAt": 1795865604479
+    },
+    {
+      "id": "sal-1795866137890-3qncj",
+      "actorUserId": "usr-admin",
+      "targetUserId": "usr-1795865604443-v7xe3",
+      "action": "admin_revoked_user_sessions",
+      "resourceType": "user",
+      "resourceId": "usr-1795865604443-v7xe3",
+      "ipAddress": "::1",
+      "metadata": null,
+      "createdAt": 1795866137890,
+      "updatedAt": 1795866137890
+    },
+    {
+      "id": "sal-1795866139503-fnyny",
+      "actorUserId": "usr-admin",
+      "targetUserId": "usr-1795865604443-v7xe3",
+      "action": "admin_revoked_user_sessions",
+      "resourceType": "user",
+      "resourceId": "usr-1795865604443-v7xe3",
+      "ipAddress": "::1",
+      "metadata": null,
+      "createdAt": 1795866139503,
+      "updatedAt": 1795866139503
+    },
+    {
+      "id": "sal-1795866139750-hpm0j",
+      "actorUserId": "usr-admin",
+      "targetUserId": "usr-1795865604443-v7xe3",
+      "action": "admin_revoked_user_sessions",
+      "resourceType": "user",
+      "resourceId": "usr-1795865604443-v7xe3",
+      "ipAddress": "::1",
+      "metadata": null,
+      "createdAt": 1795866139750,
+      "updatedAt": 1795866139750
+    },
+    {
+      "id": "sal-1795866140104-vxcm8",
+      "actorUserId": "usr-admin",
+      "targetUserId": "usr-admin",
+      "action": "admin_revoked_user_sessions",
+      "resourceType": "user",
+      "resourceId": "usr-admin",
+      "ipAddress": "::1",
+      "metadata": null,
+      "createdAt": 1795866140104,
+      "updatedAt": 1795866140104
+    },
+    {
+      "id": "sal-1795868064143-xm1w5",
+      "actorUserId": "usr-admin",
+      "targetUserId": "usr-1795865604443-v7xe3",
+      "action": "account_restored",
+      "resourceType": "user",
+      "resourceId": "usr-1795865604443-v7xe3",
+      "ipAddress": "::1",
+      "metadata": null,
+      "createdAt": 1795868064143,
+      "updatedAt": 1795868064144
+    },
+    {
+      "id": "sal-1795868065141-8kqd1",
+      "actorUserId": "usr-admin",
+      "targetUserId": "usr-1795865604443-v7xe3",
+      "action": "account_restored",
+      "resourceType": "user",
+      "resourceId": "usr-1795865604443-v7xe3",
+      "ipAddress": "::1",
+      "metadata": null,
+      "createdAt": 1795868065141,
+      "updatedAt": 1795868065142
+    },
+    {
+      "id": "sal-1795868074738-m0a44",
+      "actorUserId": "usr-admin",
+      "targetUserId": "usr-member-1",
+      "action": "account_suspended",
+      "resourceType": "user",
+      "resourceId": "usr-member-1",
+      "ipAddress": "::1",
+      "metadata": null,
+      "createdAt": 1795868074738,
+      "updatedAt": 1795868074738
+    },
+    {
+      "id": "sal-1795868081084-vb9tq",
+      "actorUserId": "usr-admin",
+      "targetUserId": "usr-1795865604443-v7xe3",
+      "action": "account_suspended",
+      "resourceType": "user",
+      "resourceId": "usr-1795865604443-v7xe3",
+      "ipAddress": "::1",
+      "metadata": null,
+      "createdAt": 1795868081084,
+      "updatedAt": 1795868081084
+    },
+    {
+      "id": "sal-1795868087626-39hr9",
+      "actorUserId": "usr-admin",
+      "targetUserId": "usr-1795865579808-3qj9u",
+      "action": "admin_revoked_user_sessions",
+      "resourceType": "user",
+      "resourceId": "usr-1795865579808-3qj9u",
+      "ipAddress": "::1",
+      "metadata": null,
+      "createdAt": 1795868087626,
+      "updatedAt": 1795868087626
+    },
+    {
+      "id": "sal-1795868097611-sljkk",
+      "actorUserId": "usr-admin",
+      "targetUserId": "usr-admin",
+      "action": "admin_revoked_user_sessions",
+      "resourceType": "user",
+      "resourceId": "usr-admin",
+      "ipAddress": "::1",
+      "metadata": null,
+      "createdAt": 1795868097611,
+      "updatedAt": 1795868097611
+    },
+    {
+      "id": "sal-1795868109467-73slc",
+      "actorUserId": "usr-admin",
+      "targetUserId": "usr-1795865579808-3qj9u",
+      "action": "admin_revoked_user_sessions",
+      "resourceType": "user",
+      "resourceId": "usr-1795865579808-3qj9u",
+      "ipAddress": "::1",
+      "metadata": null,
+      "createdAt": 1795868109467,
+      "updatedAt": 1795868109467
+    },
+    {
+      "id": "sal-1795868123335-egsoy",
+      "actorUserId": "usr-admin",
+      "targetUserId": "usr-1795865604443-v7xe3",
+      "action": "admin_revoked_user_sessions",
+      "resourceType": "user",
+      "resourceId": "usr-1795865604443-v7xe3",
+      "ipAddress": "::1",
+      "metadata": null,
+      "createdAt": 1795868123335,
+      "updatedAt": 1795868123335
+    },
+    {
+      "id": "sal-1795868126727-rf0gv",
+      "actorUserId": "usr-admin",
+      "targetUserId": "usr-1795865604443-v7xe3",
+      "action": "account_restored",
+      "resourceType": "user",
+      "resourceId": "usr-1795865604443-v7xe3",
+      "ipAddress": "::1",
+      "metadata": null,
+      "createdAt": 1795868126727,
+      "updatedAt": 1795868126727
+    },
+    {
+      "id": "sal-1795868137515-o9ack",
+      "actorUserId": "usr-admin",
+      "targetUserId": "usr-1795865604443-v7xe3",
+      "action": "account_suspended",
+      "resourceType": "user",
+      "resourceId": "usr-1795865604443-v7xe3",
+      "ipAddress": "::1",
+      "metadata": null,
+      "createdAt": 1795868137515,
+      "updatedAt": 1795868137515
+    },
+    {
+      "id": "sal-1795869051574-vek80",
+      "actorUserId": "usr-admin",
+      "targetUserId": "usr-1795865579808-3qj9u",
+      "action": "account_restored",
+      "resourceType": "user",
+      "resourceId": "usr-1795865579808-3qj9u",
+      "ipAddress": "::1",
+      "metadata": null,
+      "createdAt": 1795869051574,
+      "updatedAt": 1795869051574
+    },
+    {
+      "id": "sal-1795869055003-k8i8f",
+      "actorUserId": "usr-admin",
+      "targetUserId": "usr-1795865579808-3qj9u",
+      "action": "account_suspended",
+      "resourceType": "user",
+      "resourceId": "usr-1795865579808-3qj9u",
+      "ipAddress": "::1",
+      "metadata": null,
+      "createdAt": 1795869055003,
+      "updatedAt": 1795869055003
+    },
+    {
+      "id": "sal-1795870039220-v9clw",
+      "actorUserId": "usr-1795870039137-a5ajv",
+      "targetUserId": "usr-1795870039137-a5ajv",
+      "action": "user_registered",
+      "resourceType": "user",
+      "resourceId": "usr-1795870039137-a5ajv",
+      "ipAddress": "::1",
+      "metadata": null,
+      "createdAt": 1795870039220,
+      "updatedAt": 1795870039220
+    },
+    {
+      "id": "sal-1795870126056-4kqp0",
+      "actorUserId": "usr-1795870126005-v5cx3",
+      "targetUserId": "usr-1795870126005-v5cx3",
+      "action": "user_registered",
+      "resourceType": "user",
+      "resourceId": "usr-1795870126005-v5cx3",
+      "ipAddress": "::1",
+      "metadata": null,
+      "createdAt": 1795870126056,
+      "updatedAt": 1795870126056
     }
   ]
 }

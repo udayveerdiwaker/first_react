@@ -17,6 +17,8 @@ import type { ImageGenerationInfo } from "../agent/types";
 import { fetchImageHistoryApi, deleteImageApi } from "../store/chatStore";
 import { getBackendUrl } from "../utils/backendUrl";
 import ImageLibraryGuideModal from "./ImageLibraryGuideModal";
+import DataPagination from "./common/DataPagination";
+import { useNotification } from "../context/NotificationContext";
 
 interface ImageLibraryModalProps {
   isOpen: boolean;
@@ -38,8 +40,13 @@ export default function ImageLibraryModal({
   const [selectedImage, setSelectedImage] = useState<ImageGenerationInfo | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [guideOpen, setGuideOpen] = useState(false);
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(10);
+  const [totalRecords, setTotalRecords] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
 
   const backendUrl = getBackendUrl();
+  const { confirm, notify } = useNotification();
 
   const loadHistory = async () => {
     setLoading(true);
@@ -47,10 +54,13 @@ export default function ImageLibraryModal({
       const data = await fetchImageHistoryApi({
         search: searchQuery,
         aspectRatio: selectedRatio !== "all" ? selectedRatio : undefined,
-        limit: 50,
+        page,
+        limit: perPage,
       });
       if (data && data.images) {
         setImages(data.images);
+        setTotalRecords(Number(data.pagination?.totalRecords ?? data.total ?? data.images.length));
+        setTotalPages(Number(data.pagination?.totalPages ?? 1));
       }
     } catch (err: any) {
       console.warn("Failed to load history:", err.message);
@@ -60,10 +70,14 @@ export default function ImageLibraryModal({
   };
 
   useEffect(() => {
+    setPage(1);
+  }, [searchQuery, selectedRatio]);
+
+  useEffect(() => {
     if (isOpen) {
       loadHistory();
     }
-  }, [isOpen, searchQuery, selectedRatio]);
+  }, [isOpen, searchQuery, selectedRatio, page, perPage]);
 
   // Handle escape key
   useEffect(() => {
@@ -85,13 +99,20 @@ export default function ImageLibraryModal({
 
   const handleDelete = async (id: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (confirm("Delete this artwork from your library?")) {
+    const ok = await confirm({
+      title: "Delete Artwork",
+      message: "Delete this artwork from your library? This cannot be undone.",
+      confirmLabel: "Delete",
+      variant: "danger",
+    });
+    if (ok) {
       try {
         await deleteImageApi(id);
         setImages((prev) => prev.filter((img) => img.id !== id));
         if (selectedImage?.id === id) setSelectedImage(null);
+        notify({ type: "success", message: "Artwork deleted." });
       } catch (err: any) {
-        alert(err.message || "Failed to delete");
+        notify({ type: "error", message: err.message || "Failed to delete" });
       }
     }
   };
@@ -312,6 +333,23 @@ export default function ImageLibraryModal({
                   </div>
                 );
               })}
+            </div>
+          )}
+          {images.length > 0 && (
+            <div className="mt-4">
+              <DataPagination
+                currentPage={page}
+                totalPages={totalPages}
+                totalRecords={totalRecords}
+                perPage={perPage}
+                onPageChange={setPage}
+                onPerPageChange={(n) => {
+                  setPerPage(n);
+                  setPage(1);
+                }}
+                loading={loading}
+                itemLabel="images"
+              />
             </div>
           )}
         </div>

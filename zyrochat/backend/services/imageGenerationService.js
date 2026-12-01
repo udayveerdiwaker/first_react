@@ -577,7 +577,7 @@ Output ONLY a JSON object with this exact shape:
     records = records.filter((r) => r.status === "completed" && r.imageUrl);
 
     if (userId) {
-      records = records.filter((r) => r.userId === userId);
+      records = records.filter((r) => String(r.userId || "") === String(userId));
     }
 
     if (search && search.trim()) {
@@ -627,7 +627,7 @@ Output ONLY a JSON object with this exact shape:
       }
     }
 
-    db.table("image_generations").remove(record.id);
+    db.table("image_generations").delete(record.id);
     return { success: true, id: record.id };
   }
 

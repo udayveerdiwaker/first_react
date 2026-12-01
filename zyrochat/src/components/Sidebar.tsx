@@ -11,6 +11,8 @@ import ConnectorsModal from "./ConnectorsModal";
 import AdminDashboardModal from "./AdminDashboardModal";
 import ImageStudioModal from "./ImageStudioModal";
 import ImageLibraryModal from "./ImageLibraryModal";
+import SecuritySettingsModal from "./auth/SecuritySettingsModal";
+import { useAuth } from "../context/AuthContext";
 import {
   Trash2,
   X,
@@ -32,14 +34,21 @@ import {
   Palette,
   FolderOpen,
   Database,
-  Network,
-  Link2,
   Shield,
   PanelLeftClose,
   PanelLeftOpen,
   Wrench,
+  LogIn,
+  LogOut,
+  UserCog,
 } from "lucide-react";
-import { saveChats, clearAllConversationsFromServer, clearConversationDraft } from "../store/chatStore";
+import {
+  saveChats,
+  clearAllConversationsFromServer,
+  deleteConversationFromServer,
+  clearConversationDraft,
+} from "../store/chatStore";
+import { useNotification } from "../context/NotificationContext";
 import {
   getProjects,
   saveProjects,
@@ -51,6 +60,7 @@ import { motion, AnimatePresence } from "framer-motion";
 
 interface SidebarProps {
   chats: any[];
+  chatsLoading?: boolean;
   setChats: (chats: any[]) => void;
   setChat: (messages: any[]) => void;
   setChatIndex: (index: number | null) => void;
@@ -62,6 +72,7 @@ interface SidebarProps {
 
 export default function Sidebar({
   chats,
+  chatsLoading = false,
   setChats,
   setChat,
   setChatIndex,
@@ -70,6 +81,7 @@ export default function Sidebar({
   setSidebarOpen,
   interactionLocked,
 }: SidebarProps) {
+  const { notify } = useNotification();
   const [deleteIndex, setDeleteIndex] = useState<number | null>(null);
   const [shareIndex, setShareIndex] = useState<number | null>(null);
   const [menuIndex, setMenuIndex] = useState<number | null>(null);
@@ -111,6 +123,9 @@ export default function Sidebar({
     };
   }, [toolsMenuOpen]);
 
+  const { user, isAuthenticated, isAdmin, setAuthModalView, logout } = useAuth();
+  const [securityOpen, setSecurityOpen] = useState(false);
+
   // Projects State
   const [projects, setProjects] = useState<Project[]>(() => getProjects());
   const [activeProjId, setActiveProjId] = useState<string | null>(() => getActiveProjectId());
@@ -124,6 +139,7 @@ export default function Sidebar({
     setActiveProjId(id);
     setActiveProjectId(id);
     setShowProjectsMenu(false);
+    window.dispatchEvent(new CustomEvent("zyrochat:workspace-changed", { detail: { projectId: id } }));
   };
 
   const handleCreateProject = (e: React.FormEvent) => {
@@ -202,14 +218,25 @@ export default function Sidebar({
     setMenuIndex(null);
   };
 
-  // Clear all conversations
-  const handleClearAllChats = () => {
+  // Clear all conversations (waits for backend confirmation when authenticated)
+  const handleClearAllChats = async (): Promise<boolean> => {
+    if (isAuthenticated) {
+      const result = await clearAllConversationsFromServer();
+      if (!result.success) {
+        notify({
+          type: "error",
+          message: result.error || "Failed to clear conversations from server. Please try again.",
+        });
+        return false;
+      }
+    }
     setChats([]);
     saveChats([]);
     setChat([]);
     setChatIndex(null);
     clearConversationDraft();
-    clearAllConversationsFromServer().catch(() => {});
+    notify({ type: "success", message: "All conversations have been cleared." });
+    return true;
   };
 
 function highlightMatch(text: string, query: string) {
@@ -368,12 +395,17 @@ function highlightMatch(text: string, query: string) {
     const onOpenWorkflow = () => setWorkflowOpen(true);
     const onOpenConnectors = () => setConnectorsOpen(true);
     const onOpenAdmin = () => setAdminOpen(true);
+    const onWorkspaceChanged = () => {
+      setProjects(getProjects());
+      setActiveProjId(getActiveProjectId());
+    };
 
     window.addEventListener("zyrochat:open-research", onOpenResearch);
     window.addEventListener("zyrochat:open-knowledge", onOpenKnowledge);
     window.addEventListener("zyrochat:open-workflows", onOpenWorkflow);
     window.addEventListener("zyrochat:open-connectors", onOpenConnectors);
     window.addEventListener("zyrochat:open-admin", onOpenAdmin);
+    window.addEventListener("zyrochat:workspace-changed", onWorkspaceChanged);
 
     return () => {
       window.removeEventListener("zyrochat:open-research", onOpenResearch);
@@ -381,6 +413,7 @@ function highlightMatch(text: string, query: string) {
       window.removeEventListener("zyrochat:open-workflows", onOpenWorkflow);
       window.removeEventListener("zyrochat:open-connectors", onOpenConnectors);
       window.removeEventListener("zyrochat:open-admin", onOpenAdmin);
+      window.removeEventListener("zyrochat:workspace-changed", onWorkspaceChanged);
     };
   }, []);
 
@@ -652,11 +685,11 @@ function highlightMatch(text: string, query: string) {
             }}
             aria-haspopup="menu"
             aria-expanded={toolsMenuOpen}
-            title="Tools (Research, Knowledge, Workflows, Connectors, Studio, Gallery)"
+            title="Tools (Research, Knowledge, Studio, Gallery, Prompts)"
             className={`flex w-full items-center justify-between rounded-xl px-2.5 py-2 text-xs font-medium transition-colors cursor-pointer ${
               collapsed ? "sm:justify-center sm:px-0" : ""
             } ${
-              toolsMenuOpen || researchOpen || knowledgeOpen || workflowOpen || connectorsOpen || imageStudioOpen || imageLibraryOpen
+              toolsMenuOpen || researchOpen || knowledgeOpen || imageStudioOpen || imageLibraryOpen
                 ? "bg-slate-200/80 text-slate-950 dark:bg-white/[0.08] dark:text-white"
                 : "text-slate-600 hover:bg-slate-200/50 hover:text-slate-900 dark:text-slate-300 dark:hover:bg-white/[0.05] dark:hover:text-white"
             }`}
@@ -687,8 +720,6 @@ function highlightMatch(text: string, query: string) {
                 {[
                   { label: "Research", title: "Deep Multi-Source Web Research", Icon: Sparkles, color: "text-cyan-500", active: researchOpen, onClick: () => setResearchOpen(true) },
                   { label: "Knowledge", title: "Document Knowledge Base & Semantic Search", Icon: Database, color: "text-indigo-500", active: knowledgeOpen, onClick: () => setKnowledgeOpen(true) },
-                  { label: "Workflows", title: "Visual AI Workflow Builder", Icon: Network, color: "text-purple-500", active: workflowOpen, onClick: () => setWorkflowOpen(true) },
-                  { label: "Connectors", title: "Connected Apps & Integrations", Icon: Link2, color: "text-emerald-500", active: connectorsOpen, onClick: () => setConnectorsOpen(true) },
                   { label: "Studio", title: "AI Image Studio (Standard & Classic Modes)", Icon: Palette, color: "text-purple-500", active: imageStudioOpen, onClick: () => setImageStudioOpen(true) },
                   { label: "Gallery", title: "Image Library & Generation History", Icon: FolderOpen, color: "text-cyan-500", active: imageLibraryOpen, onClick: () => setImageLibraryOpen(true) },
                   { label: "Prompts", title: "Open Prompt Library", Icon: BookOpen, color: "text-amber-500", active: promptLibraryOpen, onClick: () => setPromptLibraryOpen(true) },
@@ -722,14 +753,18 @@ function highlightMatch(text: string, query: string) {
 
         {/* History List (Hidden when collapsed on desktop) */}
         <div className={`flex-1 overflow-y-auto px-2.5 py-3 ${collapsed ? "sm:hidden" : ""}`}>
-          {chats.length === 0 ? (
+          {chatsLoading ? (
+            <div className="space-y-2 px-2 py-4" aria-label="Loading conversations">
+              <div className="h-3 w-24 animate-pulse rounded bg-slate-200 dark:bg-slate-800" />
+              <div className="h-8 w-full animate-pulse rounded-lg bg-slate-200/70 dark:bg-slate-800/60" />
+              <div className="h-8 w-5/6 animate-pulse rounded-lg bg-slate-200/70 dark:bg-slate-800/60" />
+              <div className="h-8 w-4/6 animate-pulse rounded-lg bg-slate-200/70 dark:bg-slate-800/60" />
+            </div>
+          ) : chats.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-12 px-4 text-center">
               <MessageSquare size={24} className="text-slate-300 dark:text-slate-700 mb-2 stroke-[1.5]" />
               <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                No conversations yet
-              </p>
-              <p className="mt-1 text-[11px] text-slate-400 dark:text-slate-600">
-                Start a new chat to begin.
+                No conversations yet. Start a new chat to begin.
               </p>
             </div>
           ) : filteredChats.length === 0 ? (
@@ -972,28 +1007,68 @@ function highlightMatch(text: string, query: string) {
           <div className={`flex items-center ${collapsed ? "sm:flex-col sm:gap-2 sm:justify-center" : "justify-between"} rounded-xl px-2 py-1.5 hover:bg-slate-200/40 dark:hover:bg-white/[0.03] transition`}>
             <div className={`flex items-center gap-2.5 min-w-0 ${collapsed ? "sm:hidden" : ""}`}>
               <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-cyan-600 text-[11px] font-semibold text-white dark:bg-cyan-500 dark:text-slate-950">
-                U
+                {user?.name?.[0]?.toUpperCase() || "U"}
               </div>
               <div className="min-w-0">
                 <p className="truncate text-xs font-semibold text-slate-800 dark:text-slate-200 leading-tight">
-                  User Workspace
+                  {user?.name || "User Workspace"}
                 </p>
                 <p className="text-[10px] text-cyan-600 dark:text-cyan-400 font-medium truncate">
-                  {currentProject ? currentProject.name : "Free Tier"}
+                  {isAuthenticated
+                    ? user?.role === "admin"
+                      ? `Admin • ${user.email}`
+                      : user?.email || (currentProject ? currentProject.name : "Authenticated")
+                    : currentProject
+                    ? currentProject.name
+                    : "Guest / Local"}
                 </p>
               </div>
             </div>
 
             <div className={`flex items-center gap-1 ${collapsed ? "sm:flex-col" : ""}`}>
-              <button
-                type="button"
-                onClick={() => setAdminOpen(true)}
-                className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-200 transition cursor-pointer"
-                title="Enterprise Admin Dashboard"
-                aria-label="Admin Dashboard"
-              >
-                <Shield size={15} />
-              </button>
+              {isAuthenticated ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => setSecurityOpen(true)}
+                    className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-200 transition cursor-pointer"
+                    title="Account & Security"
+                    aria-label="Account & Security"
+                  >
+                    <UserCog size={15} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => logout()}
+                    className="rounded-lg p-1.5 text-slate-500 hover:bg-rose-500/15 hover:text-rose-500 dark:text-slate-400 dark:hover:bg-rose-500/15 dark:hover:text-rose-400 transition cursor-pointer"
+                    title="Sign out"
+                    aria-label="Sign out"
+                  >
+                    <LogOut size={15} />
+                  </button>
+                </>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setAuthModalView("login")}
+                  className="rounded-lg p-1.5 text-cyan-600 hover:bg-cyan-500/15 dark:text-cyan-400 dark:hover:bg-cyan-500/15 transition cursor-pointer"
+                  title="Sign in"
+                  aria-label="Sign in"
+                >
+                  <LogIn size={15} />
+                </button>
+              )}
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={() => setAdminOpen(true)}
+                  className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-200 transition cursor-pointer"
+                  title="Enterprise Admin Dashboard"
+                  aria-label="Admin Dashboard"
+                >
+                  <Shield size={15} />
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => setSettingsOpen(true)}
@@ -1005,6 +1080,25 @@ function highlightMatch(text: string, query: string) {
               </button>
             </div>
           </div>
+          <div className="mt-2 flex items-center justify-between px-1 text-[10px] text-slate-500">
+            <button
+              type="button"
+              onClick={() => {
+                window.history.pushState({}, "", "/terms");
+                window.dispatchEvent(new Event("zyrochat:navigate"));
+              }}
+              className="hover:text-cyan-400 transition cursor-pointer"
+            >
+              Terms &amp; Conditions
+            </button>
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event("zyrochat:open-cookie-settings"))}
+              className="hover:text-cyan-400 transition cursor-pointer"
+            >
+              Cookie Settings
+            </button>
+          </div>
         </div>
       </aside>
 
@@ -1014,7 +1108,19 @@ function highlightMatch(text: string, query: string) {
           <DeleteModal
             chatTitle={chats[deleteIndex]?.title}
             onClose={() => setDeleteIndex(null)}
-            onConfirm={() => {
+            onConfirm={async () => {
+              const target = chats[deleteIndex];
+              if (isAuthenticated && target?.id) {
+                const res = await deleteConversationFromServer(target.id);
+                if (!res.success) {
+                  notify({
+                    type: "error",
+                    message: res.error || "Failed to delete conversation.",
+                  });
+                  setDeleteIndex(null);
+                  return;
+                }
+              }
               const updated = chats.filter(
                 (_: any, i: number) => i !== deleteIndex
               );
@@ -1024,6 +1130,8 @@ function highlightMatch(text: string, query: string) {
               if (deleteIndex === chatIndex) {
                 setChat([]);
                 setChatIndex(null);
+              } else if (chatIndex !== null && deleteIndex < chatIndex) {
+                setChatIndex(chatIndex - 1);
               }
               setDeleteIndex(null);
             }}
@@ -1103,7 +1211,12 @@ function highlightMatch(text: string, query: string) {
         {adminOpen && (
           <AdminDashboardModal
             isOpen={adminOpen}
-            onClose={() => setAdminOpen(false)}
+            onClose={() => {
+              setAdminOpen(false);
+              if (typeof window !== "undefined" && window.location.pathname === "/admin") {
+                window.history.replaceState({}, "", "/");
+              }
+            }}
           />
         )}
       </AnimatePresence>
@@ -1148,6 +1261,12 @@ function highlightMatch(text: string, query: string) {
           />
         )}
       </AnimatePresence>
+
+      {/* Account & Security Modal */}
+      <SecuritySettingsModal
+        isOpen={securityOpen}
+        onClose={() => setSecurityOpen(false)}
+      />
     </>
   );
 }

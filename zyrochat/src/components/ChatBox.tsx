@@ -27,20 +27,18 @@ import {
   Volume2,
   VolumeX,
   ExternalLink,
-  PanelRightOpen,
-  PanelRightClose,
   GitBranch,
   AlertTriangle,
 } from "lucide-react";
 import ChatInput from "./ChatInput";
 import WelcomeScreen from "./WelcomeScreen";
+import { useModalA11y } from "../hooks/useModalA11y";
 import {
   getLocalDateKey,
   formatDateSeparator,
   formatMessageTime,
 } from "../utils/dateTime";
 import MarkdownRenderer from "./MarkdownRenderer";
-import ModeSelector from "./dropdown";
 import AntigravityLogo from "./AntigravityLogo";
 import WorkspacePanel from "./WorkspacePanel";
 import GeneratedImageViewer from "./GeneratedImageViewer";
@@ -48,9 +46,12 @@ import ImageStudioModal from "./ImageStudioModal";
 import ImageLibraryModal from "./ImageLibraryModal";
 import type { AspectRatioOption } from "./ImageGenerationToggle";
 import { runSmartAgentStream, reconnectGenerationStream } from "../agent/smartAgent";
+import { useGuestTrial, GuestLimitError } from "../context/GuestTrialContext";
+import GuestUsageBadge from "./common/GuestUsageBadge";
 import { generateChatTitle } from "../utils/titleGenerator";
 import { classifyIntent } from "../agent/intentRouter";
 import { getBackendUrl } from "../utils/backendUrl";
+import { authFetch } from "../utils/csrf";
 import {
   saveChats,
   saveMessageToServer,
@@ -179,7 +180,12 @@ export default function ChatBox({
   // Submitting debounce lock
   const isSubmittingRef = useRef(false);
 
+  const { refreshGuestUsage, setActiveWorkflow } = useGuestTrial();
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    setActiveWorkflow(loading || imageStudioOpen);
+  }, [loading, imageStudioOpen, setActiveWorkflow]);
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
   const [editText, setEditText] = useState("");
   const [stoppedByUser, setStoppedByUser] = useState(false);
@@ -205,6 +211,7 @@ export default function ChatBox({
 
   // Response feedback state
   const [feedbackModalOpen, setFeedbackModalOpen] = useState(false);
+  useModalA11y(feedbackModalOpen, () => setFeedbackModalOpen(false));
   const [feedbackMessageIdx, setFeedbackMessageIdx] = useState<number | null>(null);
   const [feedbackCategory, setFeedbackCategory] = useState("inaccurate");
   const [feedbackComment, setFeedbackComment] = useState("");
@@ -746,7 +753,7 @@ export default function ChatBox({
 
       if (isLiking) {
         const BACKEND_URL = getBackendUrl();
-        fetch(`${BACKEND_URL}/api/feedback`, {
+        authFetch(`${BACKEND_URL}/api/feedback`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -786,7 +793,7 @@ export default function ChatBox({
     if (feedbackMessageIdx === null) return;
     try {
       const BACKEND_URL = getBackendUrl();
-      await fetch(`${BACKEND_URL}/api/feedback`, {
+      await authFetch(`${BACKEND_URL}/api/feedback`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -820,7 +827,7 @@ export default function ChatBox({
 
       let serverBranchId = "branch-" + Date.now();
       try {
-        const res = await fetch(`${BACKEND_URL}/api/conversations/${parentId}/branch`, {
+        const res = await authFetch(`${BACKEND_URL}/api/conversations/${parentId}/branch`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
@@ -1047,6 +1054,7 @@ export default function ChatBox({
               },
             }
           );
+          void refreshGuestUsage();
         } catch (streamError: Error | unknown) {
           const error = streamError as { name?: string };
           if (error?.name === "AbortError" || stoppedByUser) {
@@ -1153,7 +1161,10 @@ export default function ChatBox({
             const rawMessage = err?.message || "";
             let userFriendlyError = "Failed to generate response. Please try again.";
 
-            if (
+            if (error instanceof GuestLimitError) {
+              userFriendlyError =
+                "You've reached your free guest limit. Create a free ZyroChat account to continue using AI Chat and Image Generation.";
+            } else if (
               rawMessage.includes("Backend is not reachable") ||
               rawMessage.includes("Failed to fetch") ||
               rawMessage.includes("NetworkError") ||
@@ -1353,7 +1364,7 @@ export default function ChatBox({
     if (activeGenId) {
       cancelImageApi(activeGenId).catch(() => {});
       const backendUrl = getBackendUrl();
-      fetch(`${backendUrl}/api/chat/generations/${encodeURIComponent(activeGenId)}/cancel`, {
+      authFetch(`${backendUrl}/api/chat/generations/${encodeURIComponent(activeGenId)}/cancel`, {
         method: "POST",
       }).catch(() => {});
     }
@@ -1493,6 +1504,7 @@ export default function ChatBox({
           },
           abortRef.current.signal
         );
+        void refreshGuestUsage();
 
         const completedAtMs = (result as any).completedAt || Date.now();
         const completedImageGen: ImageGenerationInfo = {
@@ -1978,24 +1990,9 @@ export default function ChatBox({
           </div>
         </div>
 
-        {/* Right Side: [Workspace Panel] [AI Mode ▼] [Export] [Theme] */}
-        <div className="flex items-center gap-1.5 sm:gap-2">
-          {/* Workspace Panel Toggle */}
-          <button
-            type="button"
-            onClick={() => setWorkspaceOpen(!workspaceOpen)}
-            className={`flex h-8 items-center gap-1.5 rounded-xl border px-2.5 text-xs font-medium transition cursor-pointer ${
-              workspaceOpen
-                ? "border-cyan-500/60 bg-cyan-500/10 text-cyan-600 dark:text-cyan-400 shadow-[0_0_10px_rgba(6,182,212,0.2)]"
-                : "border-slate-200/80 bg-white text-slate-600 shadow-sm hover:border-slate-300 dark:border-slate-800 dark:bg-[#12151e] dark:text-slate-300 dark:hover:border-slate-700"
-            }`}
-            title={workspaceOpen ? "Close Workspace panel" : "Open side-by-side Workspace"}
-          >
-            {workspaceOpen ? <PanelRightClose size={14} /> : <PanelRightOpen size={14} />}
-            <span className="hidden md:inline">Workspace</span>
-          </button>
-
-          <ModeSelector mode={mode} setMode={setMode} dropDirection="down" align="right" compactOnMobile={true} />
+        {/* Right Side: [Guest Usage] [Export] [Theme] */}
+        <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <GuestUsageBadge />
 
           {!isEmptyChat && (
             <div className="relative">
@@ -2709,7 +2706,7 @@ export default function ChatBox({
           typeof document !== "undefined" &&
           createPortal(
             <div
-              className="fixed inset-0 z-modal flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
+              className="fixed inset-0 z-modal-backdrop flex items-center justify-center bg-slate-950/60 p-4 backdrop-blur-xs"
               onClick={() => setFeedbackModalOpen(false)}
             >
               <motion.div
@@ -2717,7 +2714,7 @@ export default function ChatBox({
                 animate={{ scale: 1, opacity: 1 }}
                 exit={{ scale: 0.95, opacity: 0 }}
                 transition={{ duration: 0.15 }}
-                className="w-full max-w-sm rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-[#12151e]"
+                role="dialog" aria-modal="true" aria-label="Provide Response Feedback" className="relative z-modal w-full max-w-[min(384px,calc(100vw-32px))] rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-slate-800 dark:bg-[#12151e]"
                 onClick={(e) => e.stopPropagation()}
               >
                 <div className="flex items-center justify-between mb-3">

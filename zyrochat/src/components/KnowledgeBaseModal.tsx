@@ -1,4 +1,5 @@
 import { getBackendUrl } from "../utils/backendUrl";
+import { useModalA11y } from "../hooks/useModalA11y";
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -70,6 +71,8 @@ export default function KnowledgeBaseModal({ isOpen, onClose }: KnowledgeBaseMod
   const [isSearching, setIsSearching] = useState(false);
 
   const BACKEND_URL = getBackendUrl();
+
+  useModalA11y(isOpen, onClose);
 
   const fetchKbs = async () => {
     try {
@@ -207,12 +210,12 @@ export default function KnowledgeBaseModal({ isOpen, onClose }: KnowledgeBaseMod
   const activeKb = kbs.find((k) => k.id === selectedKbId);
 
   return createPortal(
-    <div className="fixed inset-0 z-modal flex items-center justify-center p-2 sm:p-4 md:p-6 bg-black/75 backdrop-blur-md">
+    <div className="fixed inset-0 z-modal-backdrop flex items-center justify-center p-0 sm:p-4 md:p-6 bg-black/75 backdrop-blur-md" onClick={onClose}>
       <motion.div
         initial={{ opacity: 0, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.96 }}
-        className="flex flex-col w-full max-w-5xl h-[min(88vh,88dvh)] max-h-[100dvh] rounded-2xl border border-slate-700/60 bg-[#0f131f] text-slate-100 shadow-2xl overflow-hidden"
+        role="dialog" aria-modal="true" aria-label="Knowledge Base" onClick={(e) => e.stopPropagation()} className="relative z-modal flex flex-col w-full max-w-5xl h-[100dvh] sm:h-[min(88vh,88dvh)] sm:max-h-[92dvh] rounded-none sm:rounded-2xl border-0 sm:border border-slate-700/60 bg-[#0f131f] text-slate-100 shadow-2xl overflow-hidden"
       >
         {/* Top Header */}
         <div className="flex items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-800 bg-[#131826] gap-3">

@@ -79,6 +79,16 @@ class GenerationManager {
     this.activeGenerations.set(id, generation);
 
     // Persist/update generation record in DB
+      if (generation.conversationId && !db.table("conversations").findById(generation.conversationId)) {
+        db.table("conversations").insert({
+          id: generation.conversationId,
+          workspaceId: "ws-default",
+          userId: generation.userId || null,
+          title: (generation.prompt && generation.prompt.slice(0, 40)) || "New Chat",
+          createdAt: now,
+          updatedAt: now,
+        });
+      }
     try {
       const existingDbGen = db.table("generations").findById(id);
       if (existingDbGen) {
@@ -90,6 +100,7 @@ class GenerationManager {
       } else {
         db.table("generations").insert({
           id,
+          userId: generation.userId || null,
           conversationId: generation.conversationId,
           userMessageId: generation.userMessageId,
           assistantMessageId: generation.assistantMessageId,
@@ -115,6 +126,7 @@ class GenerationManager {
       } else {
         db.table("messages").insert({
           id: generation.assistantMessageId,
+          userId: generation.userId || null,
           conversationId: generation.conversationId,
           role: "bot",
           text: "",

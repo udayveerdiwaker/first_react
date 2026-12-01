@@ -1,4 +1,6 @@
 import { getBackendUrl } from "../utils/backendUrl";
+import { useModalA11y } from "../hooks/useModalA11y";
+import { saveUserPreferencesToServer } from "../store/workspaceStore";
 import { useState, useEffect, useRef, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { motion } from "framer-motion";
@@ -48,7 +50,7 @@ import type { ArtifactThresholdConfig } from "../utils/artifactConfig";
 interface SettingsModalProps {
   onClose: () => void;
   chatsCount: number;
-  onClearAllChats: () => void;
+  onClearAllChats: () => Promise<boolean> | boolean | void;
   chats?: any[];
   setChats?: (chats: any[]) => void;
 }
@@ -61,6 +63,7 @@ type SettingsTab =
   | "memory"
   | "voice"
   | "data"
+  | "privacy"
   | "about";
 
 export default function SettingsModal({
@@ -149,18 +152,22 @@ export default function SettingsModal({
   const handleStyleChange = (val: string) => {
     setPrefStyle(val);
     localStorage.setItem("zyrochat-pref-style", val);
+    void saveUserPreferencesToServer({ theme, density, defaultModel: defaultMode, speechVoice: selectedVoiceURI, speechRate, autoRead: autoReadResponses, extra: { style: val, language: prefLanguage, expertise: prefExpertise, tone: prefTone } });
   };
   const handleLanguageChange = (val: string) => {
     setPrefLanguage(val);
     localStorage.setItem("zyrochat-pref-language", val);
+    void saveUserPreferencesToServer({ theme, density, defaultModel: defaultMode, speechVoice: selectedVoiceURI, speechRate, autoRead: autoReadResponses, extra: { style: prefStyle, language: val, expertise: prefExpertise, tone: prefTone } });
   };
   const handleExpertiseChange = (val: string) => {
     setPrefExpertise(val);
     localStorage.setItem("zyrochat-pref-expertise", val);
+    void saveUserPreferencesToServer({ theme, density, defaultModel: defaultMode, speechVoice: selectedVoiceURI, speechRate, autoRead: autoReadResponses, extra: { style: prefStyle, language: prefLanguage, expertise: val, tone: prefTone } });
   };
   const handleToneChange = (val: string) => {
     setPrefTone(val);
     localStorage.setItem("zyrochat-pref-tone", val);
+    void saveUserPreferencesToServer({ theme, density, defaultModel: defaultMode, speechVoice: selectedVoiceURI, speechRate, autoRead: autoReadResponses, extra: { style: prefStyle, language: prefLanguage, expertise: prefExpertise, tone: val } });
   };
 
   // Fetch synthesis voices
@@ -399,13 +406,15 @@ export default function SettingsModal({
 
   if (typeof document === "undefined") return null;
 
+  useModalA11y(true, onClose);
+
   return createPortal(
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.16 }}
-      className="fixed inset-0 z-modal flex items-center justify-center bg-slate-950/70 p-2 sm:p-4 backdrop-blur-sm"
+      className="fixed inset-0 z-modal-backdrop flex items-center justify-center bg-slate-950/70 p-0 sm:p-4 backdrop-blur-sm"
       onClick={onClose}
     >
       <motion.div
@@ -413,7 +422,7 @@ export default function SettingsModal({
         animate={{ scale: 1, opacity: 1, y: 0 }}
         exit={{ scale: 0.95, opacity: 0, y: 10 }}
         transition={{ type: "spring", bounce: 0.1, duration: 0.25 }}
-        className="flex max-h-[min(92vh,92dvh)] w-full max-w-[min(576px,calc(100vw-16px))] flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-2xl dark:border-slate-800 dark:bg-[#11141d]"
+        role="dialog" aria-modal="true" aria-label="ZyroChat Workspace Settings" className="relative z-modal flex h-[100dvh] sm:h-auto sm:max-h-[min(92vh,92dvh)] w-full max-w-[min(576px,100vw)] flex-col overflow-hidden rounded-none sm:rounded-2xl border-0 sm:border border-slate-200/80 bg-white shadow-2xl dark:border-slate-800 dark:bg-[#11141d]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Modal Header */}
@@ -449,6 +458,7 @@ export default function SettingsModal({
             { id: "memory", label: "Smart Memory", icon: Brain },
             { id: "voice", label: "Voice & Audio", icon: Volume2 },
             { id: "data", label: "Usage & Data", icon: Database },
+            { id: "privacy", label: "Privacy & Accessibility", icon: Shield },
             { id: "about", label: "System & Health", icon: Info },
           ].map((tab) => {
             const Icon = tab.icon;
@@ -1257,11 +1267,13 @@ export default function SettingsModal({
                     <div className="flex items-center gap-1.5">
                       <button
                         type="button"
-                        onClick={() => {
-                          onClearAllChats();
+                        onClick={async () => {
+                          const ok = await onClearAllChats();
                           setConfirmClear(false);
-                          setClearSuccess("All conversations have been cleared.");
-                          setTimeout(() => setClearSuccess(null), 4000);
+                          if (ok !== false) {
+                            setClearSuccess("All conversations have been cleared.");
+                            setTimeout(() => setClearSuccess(null), 4000);
+                          }
                         }}
                         className="rounded-lg bg-red-600 px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-red-700 cursor-pointer"
                       >
@@ -1287,6 +1299,78 @@ export default function SettingsModal({
                     </button>
                   )}
                 </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB: PRIVACY, NOTIFICATIONS & ACCESSIBILITY */}
+          {activeTab === "privacy" && (
+            <div className="space-y-4 text-xs">
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+                <div className="font-semibold text-slate-900 dark:text-white">
+                  Privacy, Cookies &amp; Legal
+                </div>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  Manage cookie consent categories or review ZyroChat Terms &amp; Conditions.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => window.dispatchEvent(new Event("zyrochat:open-cookie-settings"))}
+                    className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3 py-1.5 font-semibold text-cyan-500 hover:bg-cyan-500/20 cursor-pointer"
+                  >
+                    Manage Cookie Preferences
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      window.history.pushState({}, "", "/terms");
+                      window.dispatchEvent(new Event("zyrochat:navigate"));
+                      onClose();
+                    }}
+                    className="rounded-xl border border-slate-300 dark:border-slate-700 px-3 py-1.5 font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 cursor-pointer"
+                  >
+                    Read Terms &amp; Conditions
+                  </button>
+                </div>
+              </div>
+
+              <div className="rounded-xl border border-slate-200 dark:border-slate-800 p-4 space-y-3">
+                <div className="font-semibold text-slate-900 dark:text-white">
+                  Accessibility &amp; Email Notifications
+                </div>
+                <label className="flex items-center justify-between gap-3 cursor-pointer">
+                  <div>
+                    <div className="font-medium text-slate-800 dark:text-slate-200">Reduced Motion</div>
+                    <div className="text-[11px] text-slate-500">Minimize animations across modals and panels</div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    defaultChecked={localStorage.getItem("zyrochat-reduced-motion") === "true"}
+                    onChange={(e) => {
+                      localStorage.setItem("zyrochat-reduced-motion", String(e.target.checked));
+                      void saveUserPreferencesToServer({
+                        extra: { reducedMotion: e.target.checked },
+                      });
+                    }}
+                  />
+                </label>
+                <label className="flex items-center justify-between gap-3 cursor-pointer">
+                  <div>
+                    <div className="font-medium text-slate-800 dark:text-slate-200">Product &amp; Activity Email Updates</div>
+                    <div className="text-[11px] text-slate-500">Security alerts remain active to protect your account</div>
+                  </div>
+                  <input
+                    type="checkbox"
+                    defaultChecked={localStorage.getItem("zyrochat-product-emails") !== "false"}
+                    onChange={(e) => {
+                      localStorage.setItem("zyrochat-product-emails", String(e.target.checked));
+                      void saveUserPreferencesToServer({
+                        extra: { productEmailUpdates: e.target.checked },
+                      });
+                    }}
+                  />
+                </label>
               </div>
             </div>
           )}

@@ -6,6 +6,7 @@ const express = require("express");
 const router = express.Router();
 const db = require("../db");
 const { executeDeepResearch } = require("../services/deepResearchService");
+const activityService = require("../services/activityService");
 
 /**
  * POST /api/research/start
@@ -20,6 +21,15 @@ router.post("/start", async (req, res) => {
 
   try {
     const session = await executeDeepResearch(topic.trim(), req.user?.id || "usr-admin");
+    void activityService.recordActivity({
+      userId: req.user?.id,
+      userLabel: req.user?.name || req.user?.email,
+      eventType: "research_used",
+      featureName: "research",
+      resourceType: "research_session",
+      resourceId: session?.id,
+      status: "success",
+    });
     res.json({ success: true, session });
   } catch (error) {
     console.error("Deep research error:", error);
@@ -32,8 +42,12 @@ router.post("/start", async (req, res) => {
  * Returns all saved deep research sessions
  */
 router.get("/sessions", (req, res) => {
-  const sessions = db.table("research_sessions").find();
-  // Return in reverse chronological order
+  const userId = req.user?.id;
+  const isAdmin = req.user?.role === "admin";
+  const sessions = db.table("research_sessions").find((s) => {
+    if (isAdmin || !userId) return true;
+    return !s.userId || String(s.userId) === String(userId);
+  });
   sessions.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
   res.json({ sessions });
 });
@@ -47,6 +61,14 @@ router.get("/sessions/:id", (req, res) => {
   const session = db.table("research_sessions").findById(id);
   if (!session) {
     return res.status(404).json({ error: "Research session not found" });
+  }
+  if (
+    req.user?.role !== "admin" &&
+    req.user?.id &&
+    session.userId &&
+    String(session.userId) !== String(req.user.id)
+  ) {
+    return res.status(403).json({ error: "Access denied" });
   }
   res.json({ session });
 });

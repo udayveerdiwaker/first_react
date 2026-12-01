@@ -4,6 +4,8 @@ import { streamOpenRouterText, streamTextByCharacter } from "../lib/streaming";
 import type { ChatMessage, SourceCitation, ToolStatusInfo } from "./types";
 import { resolveArtifactContext } from "../utils/artifactContext";
 import { getBackendUrl } from "../utils/backendUrl";
+import { authFetch } from "../utils/csrf";
+import { GuestLimitError, emitGuestLimitReached } from "../context/GuestTrialContext";
 
 // The backend URL where we send chat API calls
 const BACKEND_BASE_URL = getBackendUrl();
@@ -42,6 +44,19 @@ export interface AgentStreamOptions {
  */
 async function getOpenRouterError(response: Response, fallback: string) {
   const payload = await response.json().catch(() => null);
+  if (
+    response.status === 403 &&
+    (payload?.code === "GUEST_LIMIT_REACHED" || payload?.code === "GUEST_TRIAL_EXPIRED")
+  ) {
+    emitGuestLimitReached(payload);
+    return new GuestLimitError(
+      payload?.error ||
+        "You've reached your free guest limit. Create a free ZyroChat account to continue using AI Chat and Image Generation.",
+      payload.code,
+      payload.limitType,
+      payload.guestUsage
+    );
+  }
   const message =
     payload?.error?.message ||
     payload?.message ||
@@ -49,7 +64,7 @@ async function getOpenRouterError(response: Response, fallback: string) {
     response.statusText ||
     fallback;
 
-  return `${fallback}: ${response.status} ${message}`;
+  return new Error(`${fallback}: ${response.status} ${message}`);
 }
 
 /**
@@ -57,7 +72,7 @@ async function getOpenRouterError(response: Response, fallback: string) {
  */
 async function fetchBackendChat(init: RequestInit) {
   try {
-    return await fetch(BACKEND_CHAT_URL, init);
+    return await authFetch(BACKEND_CHAT_URL, init);
   } catch (err: any) {
     if (err?.name === "AbortError" || init.signal?.aborted) {
       const abortErr = new Error("Aborted");
@@ -81,7 +96,7 @@ function getHeaders() {
  */
 async function performWebSearch(query: string, signal?: AbortSignal) {
   try {
-    const res = await fetch(BACKEND_SEARCH_URL, {
+    const res = await authFetch(BACKEND_SEARCH_URL, {
       method: "POST",
       headers: getHeaders(),
       body: JSON.stringify({ query }),
@@ -204,7 +219,7 @@ async function requestToolDecision(
   });
 
   if (!response.ok) {
-    throw new Error(await getOpenRouterError(response, "API error"));
+    throw await getOpenRouterError(response, "API error");
   }
 
   const data = await response.json();
@@ -250,7 +265,7 @@ async function streamModelResponse(
   });
 
   if (!response.ok) {
-    throw new Error(await getOpenRouterError(response, "Stream error"));
+    throw await getOpenRouterError(response, "Stream error");
   }
 
   if (!response.body) {
@@ -269,7 +284,7 @@ export async function reconnectGenerationStream(
   signal?: AbortSignal
 ): Promise<string> {
   const url = `${BACKEND_BASE_URL}/api/chat/generations/${encodeURIComponent(generationId)}/stream`;
-  const response = await fetch(url, { signal });
+  const response = await authFetch(url, { signal });
   if (!response.ok || !response.body) {
     throw new Error("Unable to reconnect to generation stream");
   }
@@ -376,6 +391,7 @@ export async function runSmartAgentStream(
           signal
         );
       } catch (err) {
+        if (err instanceof GuestLimitError) throw err;
         console.warn("Tool decision check failed, falling back to direct response:", err);
       }
     }

@@ -13,7 +13,14 @@ const { chunkDocument, queryKnowledgeBase } = require("../services/knowledgeServ
  */
 router.get("/", (req, res) => {
   const workspaceId = req.query.workspaceId || "ws-default";
-  const kbs = db.table("knowledge_bases").find({ workspaceId });
+  const userId = req.user?.id;
+  const isAdmin = req.user?.role === "admin";
+  const kbs = db.table("knowledge_bases").find((kb) => {
+    if (kb.workspaceId !== workspaceId) return false;
+    if (isAdmin || !userId) return true;
+    const owner = kb.userId || kb.createdBy;
+    return !owner || String(owner) === String(userId);
+  });
   res.json({ knowledgeBases: kbs });
 });
 
@@ -37,6 +44,7 @@ router.post("/", (req, res) => {
     description: (description || "").trim(),
     category: sanitizedCategory,
     documentCount: 0,
+    userId: req.user?.id || "usr-admin",
     createdBy: req.user?.id || "usr-admin",
   });
 

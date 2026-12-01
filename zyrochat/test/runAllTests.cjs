@@ -17,6 +17,9 @@
 
 const http = require("http");
 const app = require("../backend/index");
+const mysqlPool = require("../backend/db/mysqlPool");
+const authStore = require("../backend/services/authStore");
+const { hashPassword } = require("../backend/utils/cryptoSecurity");
 const { routePrompt } = require("../backend/services/modelRouter");
 const { chunkDocument } = require("../backend/services/knowledgeService");
 const { executeSandboxedCode } = require("../backend/services/workflowEngine");
@@ -36,7 +39,10 @@ function testSSEStream(server, path, onConnect) {
         port,
         path,
         method: "GET",
-        headers: { Accept: "text/event-stream" },
+        headers: {
+          Accept: "text/event-stream",
+          ...(defaultAuthContext ? { Cookie: defaultAuthContext.cookieHeader } : {}),
+        },
       },
       (res) => {
         res.on("data", (chunk) => {
@@ -72,10 +78,41 @@ function assert(condition, testName, details = "") {
   }
 }
 
+let defaultAuthContext = null;
+let userBAuthContext = null;
+
+function parseSetCookies(setCookieHeaders = []) {
+  const jar = {};
+  for (const line of Array.isArray(setCookieHeaders) ? setCookieHeaders : [setCookieHeaders]) {
+    if (!line) continue;
+    const first = String(line).split(";")[0];
+    const idx = first.indexOf("=");
+    if (idx > 0) jar[first.slice(0, idx).trim()] = first.slice(idx + 1).trim();
+  }
+  return jar;
+}
+
 // Helper to make HTTP requests to the ephemeral server
 function makeRequest(server, options, body = null) {
   return new Promise((resolve, reject) => {
     const port = server.address().port;
+    const customHeaders = { ...(options.headers || {}) };
+    const requestedUserId = customHeaders["x-user-id"] || customHeaders["X-User-Id"];
+    const authCtx =
+      options.noAuth
+        ? null
+        : (requestedUserId === "user-b" || requestedUserId === "usr-user-b") && userBAuthContext
+        ? userBAuthContext
+        : defaultAuthContext;
+
+    if (authCtx && !customHeaders.Cookie && !customHeaders.cookie) {
+      customHeaders.Cookie = authCtx.cookieHeader;
+      const method = (options.method || "GET").toUpperCase();
+      if (method !== "GET" && method !== "HEAD" && method !== "OPTIONS" && authCtx.csrf) {
+        customHeaders["X-CSRF-Token"] = authCtx.csrf;
+      }
+    }
+
     const reqOptions = {
       hostname: "127.0.0.1",
       port,
@@ -83,7 +120,7 @@ function makeRequest(server, options, body = null) {
       method: options.method || "GET",
       headers: {
         "Content-Type": "application/json",
-        ...(options.headers || {}),
+        ...customHeaders,
       },
     };
 
@@ -119,10 +156,54 @@ async function runTests() {
   console.log(bold(cyan("=======================================================\n")));
 
   // Start ephemeral test server on random free port
+  await mysqlPool.initMysql().catch(() => false);
   const server = http.createServer(app);
   await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
   const testPort = server.address().port;
   console.log(`Ephemeral test server running on 127.0.0.1:${testPort}\n`);
+
+  const createdTestUserIds = [];
+  if (mysqlPool.isMysqlReady()) {
+    const ts = Date.now();
+    const pw = "ZyroSuite!2026#9";
+    const adminUser = await authStore.createUser({
+      name: "Suite Super Admin",
+      email: `suite_admin_${ts}@zyrochat.test`,
+      passwordHash: hashPassword(pw),
+      status: "active",
+      roleName: "super_admin",
+    });
+    const userB = await authStore.createUser({
+      name: "Suite User B",
+      email: `suite_userb_${ts}@zyrochat.test`,
+      passwordHash: hashPassword(pw),
+      status: "active",
+      roleName: "user",
+    });
+    createdTestUserIds.push(adminUser.id, userB.id);
+
+    const loginAdminRes = await makeRequest(
+      server,
+      { path: "/api/auth/login", method: "POST", noAuth: true },
+      { email: adminUser.email, password: pw }
+    );
+    const adminJar = parseSetCookies(loginAdminRes.headers["set-cookie"]);
+    defaultAuthContext = {
+      cookieHeader: Object.entries(adminJar).map(([k, v]) => `${k}=${v}`).join("; "),
+      csrf: decodeURIComponent(adminJar.zyro_csrf || ""),
+    };
+
+    const loginUserBRes = await makeRequest(
+      server,
+      { path: "/api/auth/login", method: "POST", noAuth: true },
+      { email: userB.email, password: pw }
+    );
+    const userBJar = parseSetCookies(loginUserBRes.headers["set-cookie"]);
+    userBAuthContext = {
+      cookieHeader: Object.entries(userBJar).map(([k, v]) => `${k}=${v}`).join("; "),
+      csrf: decodeURIComponent(userBJar.zyro_csrf || ""),
+    };
+  }
 
   try {
     // -------------------------------------------------------------
@@ -976,7 +1057,10 @@ async function runTests() {
     // 26.7 Download Endpoint returns attachment headers
     const downloadRes = await new Promise((resolve) => {
       const port = server.address().port;
-      http.get(`http://127.0.0.1:${port}/api/images/download/${imgTestGenId}`, (res) => {
+      http.get(
+        `http://127.0.0.1:${port}/api/images/download/${imgTestGenId}`,
+        { headers: defaultAuthContext ? { Cookie: defaultAuthContext.cookieHeader } : {} },
+        (res) => {
         let len = 0;
         res.on("data", (c) => len += c.length);
         res.on("end", () => resolve({ statusCode: res.statusCode, headers: res.headers, bytes: len }));
@@ -990,7 +1074,10 @@ async function runTests() {
     const filename = (imgData?.imageUrl || "").split("/").pop();
     const fileRes = await new Promise((resolve) => {
       const port = server.address().port;
-      http.get(`http://127.0.0.1:${port}/api/images/files/${filename}`, (res) => {
+      http.get(
+        `http://127.0.0.1:${port}/api/images/files/${filename}`,
+        { headers: defaultAuthContext ? { Cookie: defaultAuthContext.cookieHeader } : {} },
+        (res) => {
         let len = 0;
         res.on("data", (c) => len += c.length);
         res.on("end", () => resolve({ statusCode: res.statusCode, headers: res.headers, bytes: len }));
@@ -1356,7 +1443,10 @@ async function runTests() {
     // 30.7 Format Download Endpoint (PNG and WEBP)
     const pngDownloadRes = await new Promise((resolve) => {
       const port = server.address().port;
-      http.get(`http://127.0.0.1:${port}/api/images/download/${classicData.id}?format=png`, (res) => {
+      http.get(
+        `http://127.0.0.1:${port}/api/images/download/${classicData.id}?format=png`,
+        { headers: defaultAuthContext ? { Cookie: defaultAuthContext.cookieHeader } : {} },
+        (res) => {
         let len = 0;
         res.on("data", (c) => len += c.length);
         res.on("end", () => resolve({ statusCode: res.statusCode, headers: res.headers, bytes: len }));
@@ -1560,7 +1650,189 @@ async function runTests() {
     assert(welcomeSrc.includes("Create a realistic portrait"), "WelcomeScreen includes Image mode portrait card");
     assert(chatBoxDates.includes("<WelcomeScreen"), "ChatBox mounts WelcomeScreen for empty chat state");
 
+    // 37. Complete Responsive Modal System, Accessibility & Z-Index Audit
+    console.log(bold(cyan("\n37. Complete Responsive Modal System, Accessibility & Z-Index Audit")));
+    const modalA11yPath = path.join(__dirname, "../src/hooks/useModalA11y.ts");
+    assert(fs.existsSync(modalA11yPath), "useModalA11y.ts shared modal hook exists");
+    const modalA11ySrc = fs.readFileSync(modalA11yPath, "utf8");
+    assert(modalA11ySrc.includes("e.key === \"Escape\""), "useModalA11y handles Escape key closing");
+    assert(modalA11ySrc.includes("overflow = \"hidden\""), "useModalA11y locks background body scroll");
+    assert(modalA11ySrc.includes("previousFocusRef"), "useModalA11y restores focus to trigger on close");
+
+    const auditedModals = [
+      "ResearchPanelModal.tsx",
+      "KnowledgeBaseModal.tsx",
+      "WorkflowBuilderModal.tsx",
+      "ConnectorsModal.tsx",
+      "PromptLibraryModal.tsx",
+      "SettingsModal.tsx",
+      "AdminDashboardModal.tsx",
+      "ShareModal.tsx",
+      "DeleteModal.tsx",
+    ];
+    for (const file of auditedModals) {
+      const mSrc = fs.readFileSync(path.join(__dirname, "../src/components", file), "utf8");
+      assert(mSrc.includes("useModalA11y"), `${file} uses useModalA11y for Escape, scroll lock & focus restoration`);
+      assert(mSrc.includes("z-modal-backdrop"), `${file} uses centralized z-modal-backdrop`);
+      assert(mSrc.includes("z-modal"), `${file} uses centralized z-modal`);
+      assert(mSrc.includes("aria-modal=\"true\""), `${file} sets aria-modal='true'`);
+    }
+
+    // 38. Tools Cleanup (No Workflows/Connectors), Header Workspace Dropdown, AI Modal Removal & Studio Responsiveness
+    console.log(bold(cyan("\n38. Tools Cleanup, Header Workspace Dropdown, AI Modal Removal & Studio Responsiveness")));
+    const sidebarClean = fs.readFileSync(path.join(__dirname, "../src/components/Sidebar.tsx"), "utf8");
+    assert(!sidebarClean.includes("label: \"Workflows\""), "Sidebar Tools removes Workflows entry");
+    assert(!sidebarClean.includes("label: \"Connectors\""), "Sidebar Tools removes Connectors entry");
+    assert(sidebarClean.includes("label: \"Research\""), "Sidebar Tools preserves Research");
+    assert(sidebarClean.includes("label: \"Knowledge\""), "Sidebar Tools preserves Knowledge");
+    assert(sidebarClean.includes("label: \"Studio\""), "Sidebar Tools preserves Studio");
+    assert(sidebarClean.includes("label: \"Gallery\""), "Sidebar Tools preserves Gallery");
+
+    const wsSelectorPath = path.join(__dirname, "../src/components/HeaderWorkspaceSelector.tsx");
+    assert(fs.existsSync(wsSelectorPath), "HeaderWorkspaceSelector.tsx exists");
+    const wsSelectorSrc = fs.readFileSync(wsSelectorPath, "utf8");
+    assert(wsSelectorSrc.includes("createPortal("), "HeaderWorkspaceSelector portals dropdown to document.body");
+    assert(wsSelectorSrc.includes("z-popover"), "HeaderWorkspaceSelector uses z-popover above header");
+    assert(wsSelectorSrc.includes("e.key === \"Escape\""), "HeaderWorkspaceSelector closes on Escape key");
+    assert(wsSelectorSrc.includes("No custom workspaces yet"), "HeaderWorkspaceSelector provides empty state");
+
+    const chatBoxHeader = fs.readFileSync(path.join(__dirname, "../src/components/ChatBox.tsx"), "utf8");
+    assert(!chatBoxHeader.includes("<HeaderWorkspaceSelector"), "ChatBox header removes Workspace button cleanly");
+    assert(!chatBoxHeader.includes("<ModeSelector"), "ChatBox header removes redundant AI Mode/Modal button");
+
+    const studioResp = fs.readFileSync(path.join(__dirname, "../src/components/ImageStudioModal.tsx"), "utf8");
+    assert(studioResp.includes("h-[100dvh] sm:h-auto sm:max-h-[88vh]"), "ImageStudioModal uses full-viewport mobile layout and balanced desktop height");
+    assert(studioResp.includes("overflow-x-hidden"), "ImageStudioModal prevents horizontal overflow");
+    assert(studioResp.includes("lg:col-span-7 min-w-0"), "ImageStudioModal prevents grid track blowout with min-w-0");
+
+    // ------------------------------------------------------------------------
+    // Suite 39: MySQL Authentication, RBAC, 2FA, Sessions & Security Controls
+    // ------------------------------------------------------------------------
+    console.log(bold("\n--- Suite 39: MySQL Authentication, RBAC, 2FA & Security ---"));
+
+    const authSchemaSqlPath = path.join(__dirname, "../database/zyrochat_auth_schema.sql");
+    assert(fs.existsSync(authSchemaSqlPath), "database/zyrochat_auth_schema.sql exists");
+    const authSchemaSql = fs.readFileSync(authSchemaSqlPath, "utf8");
+    for (const tbl of [
+      "users",
+      "roles",
+      "permissions",
+      "role_permissions",
+      "user_roles",
+      "user_sessions",
+      "email_verification_tokens",
+      "password_reset_tokens",
+      "user_two_factor_auth",
+      "user_recovery_codes",
+      "login_history",
+      "security_audit_logs",
+    ]) {
+      const tableDeclRegex = new RegExp(
+        `CREATE\\s+TABLE(?:\\s+IF\\s+NOT\\s+EXISTS)?\\s+\`?${tbl}\`?\\b`,
+        "i"
+      );
+      assert(tableDeclRegex.test(authSchemaSql), `SQL schema defines table ${tbl}`);
+    }
+
+    const cryptoSec = require("../backend/utils/cryptoSecurity");
+    assert(typeof cryptoSec.validatePasswordStrength("weak") === "string", "Weak password rejected");
+    assert(cryptoSec.validatePasswordStrength("StrongPass!99") === null, "Strong password accepted");
+    const pwHash = await cryptoSec.hashPassword("StrongPass!99");
+    assert(pwHash.startsWith("scrypt$"), "Password hashed with scrypt");
+    assert((await cryptoSec.verifyPassword("StrongPass!99", pwHash)) === true, "Valid password verifies");
+    assert((await cryptoSec.verifyPassword("WrongPass!99", pwHash)) === false, "Invalid password rejected");
+
+    const tokHash = cryptoSec.hashToken("sample-raw-token");
+    assert(tokHash !== "sample-raw-token" && tokHash.length === 64, "Session/verification tokens are SHA-256 hashed");
+
+    const encSecret = cryptoSec.encryptSecret("JBSWY3DPEHPK3PXP");
+    assert(cryptoSec.decryptSecret(encSecret) === "JBSWY3DPEHPK3PXP", "2FA TOTP secret round-trips through AES-256-GCM");
+
+    for (const relPath of [
+      "../backend/db/mysqlPool.js",
+      "../backend/db/migrations/001_auth_schema.js",
+      "../backend/services/authStore.js",
+      "../backend/services/emailService.js",
+      "../backend/routes/authRoutes.js",
+      "../backend/scripts/createAdmin.js",
+      "../src/utils/csrf.ts",
+      "../src/context/AuthContext.tsx",
+      "../src/components/auth/ProtectedRoute.tsx",
+      "../src/components/auth/AuthModalPages.tsx",
+      "../src/components/auth/SecuritySettingsModal.tsx",
+      "../docs/AUTHENTICATION_SETUP.md",
+    ]) {
+      assert(fs.existsSync(path.join(__dirname, relPath)), `Auth deliverable exists: ${relPath}`);
+    }
+
+    const authCtxSrc = fs.readFileSync(path.join(__dirname, "../src/context/AuthContext.tsx"), "utf8");
+    assert(!authCtxSrc.includes("localStorage.setItem") && !authCtxSrc.includes("sessionStorage.setItem"), "AuthContext does not store auth tokens in Web Storage");
+    const csrfSrc = fs.readFileSync(path.join(__dirname, "../src/utils/csrf.ts"), "utf8");
+    assert(csrfSrc.includes("credentials: \"include\"") && csrfSrc.includes("X-CSRF-Token"), "authFetch sends cookies and X-CSRF-Token");
+
+    const appTsxSrc = fs.readFileSync(path.join(__dirname, "../src/App.tsx"), "utf8");
+    assert(appTsxSrc.includes("<AuthProvider>") && appTsxSrc.includes("<ProtectedRoute>"), "App.tsx wraps workspace in AuthProvider and ProtectedRoute");
+    const sidebarAuthSrc = fs.readFileSync(path.join(__dirname, "../src/components/Sidebar.tsx"), "utf8");
+    assert(sidebarAuthSrc.includes("SecuritySettingsModal") && sidebarAuthSrc.includes("useAuth"), "Sidebar integrates AuthContext and SecuritySettingsModal");
+    const adminModalSrc = fs.readFileSync(path.join(__dirname, "../src/components/AdminDashboardModal.tsx"), "utf8");
+    assert(adminModalSrc.includes("loginHistory") && adminModalSrc.includes("securityLogs") && adminModalSrc.includes("authFetch"), "AdminDashboardModal includes Login History, Security Logs, and authFetch");
+
+    // ------------------------------------------------------------------------
+    // Suite 40: Full MySQL App Integration, Strict Mode, Files & Preferences
+    // ------------------------------------------------------------------------
+    console.log(bold("\n--- Suite 40: Full MySQL App Integration & Ownership ---"));
+
+    for (const relPath of [
+      "../database/migrations/002_app_data_schema.sql",
+      "../backend/db/migrations/002_app_data_schema.js",
+      "../backend/db/migrations/verifySchema.js",
+      "../backend/scripts/migrateJsonToMysql.js",
+      "../backend/services/appDataStore.js",
+      "../backend/routes/fileRoutes.js",
+      "../backend/routes/preferencesRoutes.js",
+      "../docs/MYSQL_INTEGRATION.md",
+      "../docs/DATA_STORAGE_AUDIT.md",
+      "../docs/DATA_MIGRATION_GUIDE.md",
+    ]) {
+      assert(fs.existsSync(path.join(__dirname, relPath)), `MySQL integration file exists: ${relPath}`);
+    }
+
+    const appDataStore = require("../backend/services/appDataStore");
+    assert(typeof appDataStore.listUserConversations === "function", "appDataStore.listUserConversations exported");
+    assert(typeof appDataStore.renameOrArchiveConversation === "function", "appDataStore.renameOrArchiveConversation exported");
+    assert(typeof appDataStore.updateMessage === "function", "appDataStore.updateMessage exported");
+    assert(typeof appDataStore.deleteMessage === "function", "appDataStore.deleteMessage exported");
+    assert(typeof appDataStore.createUploadedFile === "function", "appDataStore.createUploadedFile exported");
+    assert(typeof appDataStore.saveUserPreferences === "function", "appDataStore.saveUserPreferences exported");
+    assert(typeof appDataStore.cleanupExpiredRecords === "function", "appDataStore.cleanupExpiredRecords exported");
+
+    const mysqlPoolMod = require("../backend/db/mysqlPool");
+    assert(typeof mysqlPoolMod.isStrictMysqlMode === "function", "mysqlPool.isStrictMysqlMode exported");
+    assert(typeof mysqlPoolMod.assertMysqlAvailable === "function", "mysqlPool.assertMysqlAvailable exported");
+
+    const appDataStoreSrc = fs.readFileSync(path.join(__dirname, "../backend/services/appDataStore.js"), "utf8");
+    assert(appDataStoreSrc.includes("IN (${placeholders})"), "listUserConversations batches messages to prevent N+1 queries");
+    assert(appDataStoreSrc.includes("LIMIT ? OFFSET ?"), "listUserConversations supports pagination");
+
+    const chatStoreTs = fs.readFileSync(path.join(__dirname, "../src/store/chatStore.ts"), "utf8");
+    assert(chatStoreTs.includes("authFetch(") && !chatStoreTs.includes("await fetch("), "chatStore uses authFetch with cookies and CSRF");
+    const wsStoreTs = fs.readFileSync(path.join(__dirname, "../src/store/workspaceStore.ts"), "utf8");
+    assert(wsStoreTs.includes("saveUserPreferencesToServer") && wsStoreTs.includes("fetchProjectsFromServer"), "workspaceStore exports MySQL-backed API helpers");
+
   } finally {
+    if (mysqlPool.isMysqlReady() && createdTestUserIds.length > 0) {
+      for (const uid of createdTestUserIds) {
+        await mysqlPool.query(`DELETE FROM messages WHERE user_id = ?`, [uid]).catch(() => {});
+        await mysqlPool.query(`DELETE FROM conversations WHERE user_id = ?`, [uid]).catch(() => {});
+        await mysqlPool.query(`DELETE FROM user_sessions WHERE user_id = ?`, [uid]).catch(() => {});
+        await mysqlPool.query(`DELETE FROM user_roles WHERE user_id = ?`, [uid]).catch(() => {});
+        await mysqlPool.query(`DELETE FROM user_presence WHERE user_id = ?`, [uid]).catch(() => {});
+        await mysqlPool.query(`DELETE FROM user_activity_logs WHERE user_id = ?`, [uid]).catch(() => {});
+        await mysqlPool.query(`DELETE FROM login_history WHERE user_id = ?`, [uid]).catch(() => {});
+        await mysqlPool.query(`DELETE FROM security_audit_logs WHERE actor_user_id = ? OR target_user_id = ?`, [uid, uid]).catch(() => {});
+        await mysqlPool.query(`DELETE FROM users WHERE id = ?`, [uid]).catch(() => {});
+      }
+    }
     if (server.closeAllConnections) {
       server.closeAllConnections();
     }

@@ -1,4 +1,5 @@
 import { getBackendUrl } from "../utils/backendUrl";
+import { useModalA11y } from "../hooks/useModalA11y";
 import { useState, useEffect, Fragment } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -53,6 +54,8 @@ export default function WorkflowBuilderModal({ isOpen, onClose }: WorkflowBuilde
   const [inputParam, setInputParam] = useState("Electric Vehicle market growth in 2026");
 
   const BACKEND_URL = getBackendUrl();
+
+  useModalA11y(isOpen, onClose);
 
   const fetchWorkflows = async () => {
     try {
@@ -138,12 +141,12 @@ export default function WorkflowBuilderModal({ isOpen, onClose }: WorkflowBuilde
   if (!isOpen) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-modal flex items-center justify-center p-2 sm:p-4 md:p-6 bg-black/75 backdrop-blur-md">
+    <div className="fixed inset-0 z-modal-backdrop flex items-center justify-center p-0 sm:p-4 md:p-6 bg-black/75 backdrop-blur-md" onClick={onClose}>
       <motion.div
         initial={{ opacity: 0, scale: 0.96 }}
         animate={{ opacity: 1, scale: 1 }}
         exit={{ opacity: 0, scale: 0.96 }}
-        className="flex flex-col w-full max-w-6xl h-[min(90vh,90dvh)] max-h-[100dvh] rounded-2xl border border-slate-700/60 bg-[#0f131f] text-slate-100 shadow-2xl overflow-hidden"
+        role="dialog" aria-modal="true" aria-label="Visual AI Workflow Builder" onClick={(e) => e.stopPropagation()} className="relative z-modal flex flex-col w-full max-w-6xl h-[100dvh] sm:h-[min(90vh,90dvh)] sm:max-h-[92dvh] rounded-none sm:rounded-2xl border-0 sm:border border-slate-700/60 bg-[#0f131f] text-slate-100 shadow-2xl overflow-hidden"
       >
         {/* Top Header */}
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between px-4 sm:px-6 py-3 sm:py-4 border-b border-slate-800 bg-[#131826] gap-3">

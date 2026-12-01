@@ -1,4 +1,6 @@
 import type { Project, MemoryItem, SavedPrompt } from "../agent/types";
+import { getBackendUrl } from "../utils/backendUrl";
+import { authFetch } from "../utils/csrf";
 
 // Curated library prompts spanning key workspace disciplines
 export const DEFAULT_PROMPTS: SavedPrompt[] = [
@@ -166,4 +168,172 @@ export function saveCustomPrompts(prompts: SavedPrompt[]): void {
 
 export function getAllPrompts(): SavedPrompt[] {
   return [...DEFAULT_PROMPTS, ...getCustomPrompts()];
+}
+
+// 4. MYSQL-BACKED SERVER API HELPERS
+export async function fetchProjectsFromServer(): Promise<Project[]> {
+  try {
+    const res = await authFetch(`${getBackendUrl()}/api/workspaces/projects/list`);
+    if (!res.ok) return getProjects();
+    const data = await res.json();
+    if (Array.isArray(data?.projects)) {
+      localStorage.setItem(STORAGE_PROJECTS, JSON.stringify(data.projects));
+      return data.projects;
+    }
+    return getProjects();
+  } catch {
+    return getProjects();
+  }
+}
+
+export async function saveProjectToServer(project: Partial<Project>): Promise<Project | null> {
+  try {
+    const res = await authFetch(`${getBackendUrl()}/api/workspaces/projects`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(project),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data?.project || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function deleteProjectFromServer(projectId: string): Promise<boolean> {
+  try {
+    const res = await authFetch(
+      `${getBackendUrl()}/api/workspaces/projects/${encodeURIComponent(projectId)}`,
+      { method: "DELETE" }
+    );
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchUserPreferencesFromServer(): Promise<Record<string, any> | null> {
+  try {
+    const res = await authFetch(`${getBackendUrl()}/api/user/settings`);
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data?.preferences || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveUserPreferencesToServer(prefs: Record<string, any>): Promise<boolean> {
+  try {
+    const res = await authFetch(`${getBackendUrl()}/api/user/settings`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(prefs),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function uploadFileToServer(payload: {
+  filename: string;
+  mimeType?: string;
+  contentBase64?: string;
+  contentText?: string;
+  conversationId?: string;
+}): Promise<any> {
+  const res = await authFetch(`${getBackendUrl()}/api/files/upload`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => null);
+    throw new Error(err?.error || "File upload failed");
+  }
+  return await res.json();
+}
+
+export async function fetchMemoriesFromServer(): Promise<MemoryItem[]> {
+  try {
+    const res = await authFetch(`${getBackendUrl()}/api/user/memories`);
+    if (!res.ok) return getMemories();
+    const data = await res.json();
+    if (Array.isArray(data?.memories)) {
+      localStorage.setItem(STORAGE_MEMORIES, JSON.stringify(data.memories));
+      return data.memories;
+    }
+    return getMemories();
+  } catch {
+    return getMemories();
+  }
+}
+
+export async function saveMemoryToServer(memory: Partial<MemoryItem>): Promise<MemoryItem | null> {
+  try {
+    const res = await authFetch(`${getBackendUrl()}/api/user/memories`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(memory),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data?.memory || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function deleteMemoryFromServer(id: string): Promise<boolean> {
+  try {
+    const res = await authFetch(`${getBackendUrl()}/api/user/memories/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
+export async function fetchPromptsFromServer(): Promise<SavedPrompt[]> {
+  try {
+    const res = await authFetch(`${getBackendUrl()}/api/user/prompts`);
+    if (!res.ok) return getCustomPrompts();
+    const data = await res.json();
+    if (Array.isArray(data?.prompts)) {
+      localStorage.setItem(STORAGE_CUSTOM_PROMPTS, JSON.stringify(data.prompts));
+      return data.prompts;
+    }
+    return getCustomPrompts();
+  } catch {
+    return getCustomPrompts();
+  }
+}
+
+export async function savePromptToServer(prompt: Partial<SavedPrompt>): Promise<SavedPrompt | null> {
+  try {
+    const res = await authFetch(`${getBackendUrl()}/api/user/prompts`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(prompt),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data?.prompt || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function deletePromptFromServer(id: string): Promise<boolean> {
+  try {
+    const res = await authFetch(`${getBackendUrl()}/api/user/prompts/${encodeURIComponent(id)}`, {
+      method: "DELETE",
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
