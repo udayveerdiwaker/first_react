@@ -12,6 +12,7 @@ import AdminDashboardModal from "./AdminDashboardModal";
 import ImageStudioModal from "./ImageStudioModal";
 import ImageLibraryModal from "./ImageLibraryModal";
 import SecuritySettingsModal from "./auth/SecuritySettingsModal";
+import ZyroPersonalHubModal from "./ZyroPersonalHubModal";
 import { useAuth } from "../context/AuthContext";
 import {
   Trash2,
@@ -89,6 +90,13 @@ export default function Sidebar({
   const [renameText, setRenameText] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsInitialTab, setSettingsInitialTab] = useState<
+    "general" | "personalization" | "chat" | "artifacts" | "memory" | "voice" | "data" | "privacy" | "about"
+  >("general");
+  const [securityInitialTab, setSecurityInitialTab] = useState<
+    "profile" | "password" | "sessions" | "2fa"
+  >("profile");
+  const [commandCenterOpen, setCommandCenterOpen] = useState(false);
   const [promptLibraryOpen, setPromptLibraryOpen] = useState(false);
   const [researchOpen, setResearchOpen] = useState(false);
   const [knowledgeOpen, setKnowledgeOpen] = useState(false);
@@ -1004,33 +1012,45 @@ function highlightMatch(text: string, query: string) {
 
         {/* Bottom User / Profile Area */}
         <div className={`border-t border-slate-200/70 p-2.5 dark:border-slate-800/70 ${collapsed ? "sm:mt-auto sm:px-2" : ""}`}>
-          <div className={`flex items-center ${collapsed ? "sm:flex-col sm:gap-2 sm:justify-center" : "justify-between"} rounded-xl px-2 py-1.5 hover:bg-slate-200/40 dark:hover:bg-white/[0.03] transition`}>
-            <div className={`flex items-center gap-2.5 min-w-0 ${collapsed ? "sm:hidden" : ""}`}>
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-cyan-600 text-[11px] font-semibold text-white dark:bg-cyan-500 dark:text-slate-950">
-                {user?.name?.[0]?.toUpperCase() || "U"}
+          <div className={`flex items-center ${collapsed ? "sm:flex-col sm:gap-2 sm:justify-center" : "justify-between"} rounded-xl px-1.5 py-1 hover:bg-slate-200/40 dark:hover:bg-white/[0.03] transition`}>
+            <button
+              type="button"
+              onClick={() => setCommandCenterOpen((prev) => !prev)}
+              aria-expanded={commandCenterOpen}
+              aria-haspopup="dialog"
+              title="Open Zyro Personal Hub"
+              className={`flex items-center gap-2.5 min-w-0 flex-1 rounded-lg px-1 py-0.5 text-left hover:bg-slate-200/50 dark:hover:bg-white/[0.04] transition cursor-pointer ${
+                collapsed ? "sm:justify-center sm:flex-none" : ""
+              }`}
+            >
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-500 to-blue-600 text-[11px] font-semibold text-white shadow-sm">
+                {user?.name?.[0]?.toUpperCase() || "G"}
               </div>
-              <div className="min-w-0">
+              <div className={`min-w-0 ${collapsed ? "sm:hidden" : ""}`}>
                 <p className="truncate text-xs font-semibold text-slate-800 dark:text-slate-200 leading-tight">
-                  {user?.name || "User Workspace"}
+                  {user?.name || "Guest Visitor"}
                 </p>
                 <p className="text-[10px] text-cyan-600 dark:text-cyan-400 font-medium truncate">
                   {isAuthenticated
-                    ? user?.role === "admin"
+                    ? user?.role === "admin" || user?.role === "super_admin"
                       ? `Admin • ${user.email}`
                       : user?.email || (currentProject ? currentProject.name : "Authenticated")
                     : currentProject
                     ? currentProject.name
-                    : "Guest / Local"}
+                    : "Zyro Personal Hub"}
                 </p>
               </div>
-            </div>
+            </button>
 
             <div className={`flex items-center gap-1 ${collapsed ? "sm:flex-col" : ""}`}>
               {isAuthenticated ? (
                 <>
                   <button
                     type="button"
-                    onClick={() => setSecurityOpen(true)}
+                    onClick={() => {
+                    setSecurityInitialTab("profile");
+                    setSecurityOpen(true);
+                  }}
                     className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-200 transition cursor-pointer"
                     title="Account & Security"
                     aria-label="Account & Security"
@@ -1071,7 +1091,10 @@ function highlightMatch(text: string, query: string) {
               )}
               <button
                 type="button"
-                onClick={() => setSettingsOpen(true)}
+                onClick={() => {
+                  setSettingsInitialTab("general");
+                  setSettingsOpen(true);
+                }}
                 className="rounded-lg p-1.5 text-slate-500 hover:bg-slate-200 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-slate-200 transition cursor-pointer"
                 title="Workspace Settings"
                 aria-label="Workspace Settings"
@@ -1258,6 +1281,7 @@ function highlightMatch(text: string, query: string) {
             onClearAllChats={handleClearAllChats}
             chats={chats}
             setChats={setChats}
+            initialTab={settingsInitialTab}
           />
         )}
       </AnimatePresence>
@@ -1266,6 +1290,26 @@ function highlightMatch(text: string, query: string) {
       <SecuritySettingsModal
         isOpen={securityOpen}
         onClose={() => setSecurityOpen(false)}
+        initialTab={securityInitialTab}
+      />
+
+      {/* Zyro Personal Hub (Centered Modal) */}
+      <ZyroPersonalHubModal
+        isOpen={commandCenterOpen}
+        onClose={() => setCommandCenterOpen(false)}
+        chats={chats}
+        onOpenSecurity={(tabName = "profile") => {
+          setSecurityInitialTab(tabName);
+          setSecurityOpen(true);
+        }}
+        onOpenSettings={(tabName = "general") => {
+          setSettingsInitialTab(tabName);
+          setSettingsOpen(true);
+        }}
+        onOpenPrompts={() => setPromptLibraryOpen(true)}
+        onOpenKnowledge={() => setKnowledgeOpen(true)}
+        onOpenResearch={() => setResearchOpen(true)}
+        onOpenImageStudio={() => setImageStudioOpen(true)}
       />
     </>
   );

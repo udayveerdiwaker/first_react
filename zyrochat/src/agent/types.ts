@@ -141,6 +141,7 @@ export interface MemoryItem {
   id: string;
   key: string;
   value: string;
+  content?: string;
   category?: string;
   createdAt: number;
 }

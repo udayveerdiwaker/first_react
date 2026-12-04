@@ -175,10 +175,16 @@ function buildMessages(
   }
 
     const personalization = {
-      responseStyle: localStorage.getItem("zyrochat-pref-style") || "Balanced",
+      responseStyle: localStorage.getItem("zyrochat-pref-style") || "Professional",
+      responseLength: localStorage.getItem("zyrochat-pref-length") || "Balanced",
       language: localStorage.getItem("zyrochat-pref-language") || "English",
       expertise: localStorage.getItem("zyrochat-pref-expertise") || "Advanced",
       tone: localStorage.getItem("zyrochat-pref-tone") || "Professional",
+      codingStyle: localStorage.getItem("zyrochat-pref-coding-style") || "Production Architecture",
+      codingLanguage: localStorage.getItem("zyrochat-pref-coding-lang") || "Auto",
+      stepByStep: localStorage.getItem("zyrochat-pref-step-by-step") !== "false",
+      learningStyle: localStorage.getItem("zyrochat-pref-learning-style") || "Practical Examples",
+      personalInstructions: localStorage.getItem("zyrochat-pref-instructions") || "",
     };
 
     return [

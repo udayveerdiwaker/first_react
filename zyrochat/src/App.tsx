@@ -117,6 +117,23 @@ function AppContent() {
             localStorage.setItem("zyrochat-theme", prefsResult.theme);
             localStorage.setItem("app-theme", prefsResult.theme);
           }
+          if (prefsResult?.extra && typeof prefsResult.extra === "object") {
+            const ex = prefsResult.extra;
+            if (ex.language) localStorage.setItem("zyrochat-pref-language", String(ex.language));
+            if (ex.responseStyle) localStorage.setItem("zyrochat-pref-style", String(ex.responseStyle));
+            if (ex.responseLength) localStorage.setItem("zyrochat-pref-length", String(ex.responseLength));
+            if (ex.expertise) localStorage.setItem("zyrochat-pref-expertise", String(ex.expertise));
+            if (ex.tone) localStorage.setItem("zyrochat-pref-tone", String(ex.tone));
+            if (ex.codingStyle) localStorage.setItem("zyrochat-pref-coding-style", String(ex.codingStyle));
+            if (ex.codingLanguage) localStorage.setItem("zyrochat-pref-coding-lang", String(ex.codingLanguage));
+            if (typeof ex.stepByStep === "boolean") {
+              localStorage.setItem("zyrochat-pref-step-by-step", String(ex.stepByStep));
+            }
+            if (ex.learningStyle) localStorage.setItem("zyrochat-pref-learning-style", String(ex.learningStyle));
+            if (typeof ex.personalInstructions === "string") {
+              localStorage.setItem("zyrochat-pref-instructions", ex.personalInstructions);
+            }
+          }
 
           if (guestChatsSnapshot.length > 0 && activeGuestId) {
             const shouldTransfer = await confirm({

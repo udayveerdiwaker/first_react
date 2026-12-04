@@ -52,7 +52,7 @@ interface SettingsModalProps {
   chatsCount: number;
   onClearAllChats: () => Promise<boolean> | boolean | void;
   chats?: any[];
-  setChats?: (chats: any[]) => void;
+  setChats?: (chats: any[]) => void; initialTab?: SettingsTab;
 }
 
 type SettingsTab =
@@ -71,9 +71,9 @@ export default function SettingsModal({
   chatsCount,
   onClearAllChats,
   chats = [],
-  setChats,
+  setChats, initialTab = "general",
 }: SettingsModalProps) {
-  const [activeTab, setActiveTab] = useState<SettingsTab>("general");
+  const [activeTab, setActiveTab] = useState<SettingsTab>(initialTab);
   const [confirmClear, setConfirmClear] = useState(false);
   const [artifactConfig, setArtifactConfig] = useState<ArtifactThresholdConfig>(() =>
     getArtifactConfig()

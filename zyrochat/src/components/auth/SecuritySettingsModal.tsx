@@ -24,6 +24,7 @@ import { formatMessageTime, formatDateSeparator } from "../../utils/dateTime";
 interface SecuritySettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
+  initialTab?: "profile" | "password" | "sessions" | "2fa";
 }
 
 interface SessionItem {
@@ -35,11 +36,21 @@ interface SessionItem {
   isCurrent?: boolean;
 }
 
-export default function SecuritySettingsModal({ isOpen, onClose }: SecuritySettingsModalProps) {
+export default function SecuritySettingsModal({
+  isOpen,
+  onClose,
+  initialTab = "profile",
+}: SecuritySettingsModalProps) {
   const { user, refreshSession, logoutAll } = useAuth();
   useModalA11y(isOpen, onClose);
 
-  const [tab, setTab] = useState<"profile" | "password" | "sessions" | "2fa">("profile");
+  const [tab, setTab] = useState<"profile" | "password" | "sessions" | "2fa">(initialTab);
+
+  useEffect(() => {
+    if (isOpen && initialTab) {
+      setTab(initialTab);
+    }
+  }, [isOpen, initialTab]);
   const [name, setName] = useState(user?.name || "");
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");

@@ -68,9 +68,15 @@ interface SystemPromptOptions {
   webSearchActive?: boolean;
   personalization?: {
     responseStyle?: string;
+    responseLength?: string;
     language?: string;
     expertise?: string;
     tone?: string;
+    codingStyle?: string;
+    codingLanguage?: string;
+    stepByStep?: boolean;
+    learningStyle?: string;
+    personalInstructions?: string;
   };
 }
 
@@ -104,9 +110,30 @@ ${
     ? `
 User Personalization Directives:
 - Preferred Language: Respond strictly in ${personalization.language || "English"}.
-- Response Length & Detail: ${personalization.responseStyle || "Balanced"}.
+- Response Style: ${personalization.responseStyle || "Professional"}.
+- Response Length & Detail: ${personalization.responseLength || "Balanced"}.
 - Technical Depth & Expertise: Tailor explanations for a ${personalization.expertise || "Advanced"} audience.
-- Style Tone: ${personalization.tone || "Professional"}.
+- Style Tone: ${personalization.tone || "Professional"}.${
+        personalization.codingStyle
+          ? `\n- Coding Explanation Style: ${personalization.codingStyle}.`
+          : ""
+      }${
+        personalization.codingLanguage && personalization.codingLanguage !== "Auto"
+          ? `\n- Preferred Programming Language: Prefer ${personalization.codingLanguage} in code examples when applicable.`
+          : ""
+      }${
+        personalization.stepByStep
+          ? `\n- Step-by-Step Guidance: Always break down complex explanations and coding solutions into numbered steps.`
+          : ""
+      }${
+        personalization.learningStyle
+          ? `\n- Examples & Learning Style: ${personalization.learningStyle}.`
+          : ""
+      }${
+        personalization.personalInstructions?.trim()
+          ? `\n- User Personal Instructions (non-overriding): ${personalization.personalInstructions.trim().slice(0, 500)}`
+          : ""
+      }
 `
     : ""
 }
